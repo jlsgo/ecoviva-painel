@@ -4,6 +4,11 @@
 <meta charset="utf-8" />
 <meta name="viewport" content="width=device-width, initial-scale=1" />
 <meta name="robots" content="noindex, nofollow" />
+<!-- CSP (v7.2): as credenciais decifradas do Turso ficam no sessionStorage; se
+     um dia escapar um XSS, connect-src/img-src so deixam falar com o Turso e
+     com a propria origem - o token nao sai por fetch nem por <img>. O script
+     inline do painel exige 'unsafe-inline'; o SheetJS vem do cdnjs com SRI. -->
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'unsafe-inline' https://cdnjs.cloudflare.com; style-src 'self' 'unsafe-inline'; img-src 'self' data:; connect-src 'self' https://*.turso.io; worker-src 'self'; manifest-src 'self'; object-src 'none'; base-uri 'none'; form-action 'none'" />
 <link rel="icon" href="icons/icon-192.png" />
 <link rel="apple-touch-icon" href="icons/icon-192.png" />
 <link rel="manifest" href="manifest.json" />
@@ -439,6 +444,24 @@
   #cartao-pendentes.vazio, #cartao-reparos-abertos.vazio, #cartao-assistencias-abertas.vazio { display: none; }
   #conteudo:not([data-aba-atual="todos"]):not([data-aba-atual="assistencia"]) #cartao-assistencias-abertas { display: none; }
   #cartao-chegadas.vazio { display: none; }
+  #cartao-conferir.vazio, #cartao-recife.vazio { display: none; }
+  #conteudo[data-aba-atual="peca_montagem"] #cartao-recife,
+  #conteudo[data-aba-atual="sac"] #cartao-recife,
+  #conteudo[data-aba-atual="assistencia"] #cartao-recife,
+  #conteudo[data-aba-atual="reparo_externo"] #cartao-recife { display: none; }
+  .recife-resumo { display: flex; flex-wrap: wrap; gap: 8px 20px; padding: 0 0 10px; border-bottom: 1px solid var(--borda); font-size: 0.85rem; color: var(--texto-suave); }
+  .recife-resumo strong { color: var(--texto); font-size: 1.05rem; font-variant-numeric: tabular-nums; }
+  .recife-dias { font-weight: 700; font-variant-numeric: tabular-nums; }
+  .recife-dias.atrasado { color: var(--erro); }
+  .recife-carga { padding: 10px 0; border-bottom: 1px solid var(--borda); }
+  .recife-carga:last-child { border-bottom: none; }
+  .recife-carga-topo { display: flex; flex-wrap: wrap; align-items: baseline; gap: 4px 14px; }
+  .recife-carga-total { font-size: 1.05rem; font-weight: 700; font-variant-numeric: tabular-nums; }
+  .recife-carga-meta { font-size: 0.85rem; color: var(--texto-suave); }
+  .recife-modelos { display: flex; flex-wrap: wrap; gap: 6px; margin: 8px 0 0; padding: 0; list-style: none; }
+  .recife-modelos li { border: 1px solid var(--borda); border-radius: 6px; padding: 2px 8px; font-size: 0.82rem; background: var(--bg); }
+  .recife-modelos li strong { font-variant-numeric: tabular-nums; margin-right: 4px; }
+  .lista-conferir-armazem { margin: 10px 0 4px; font-size: 0.8rem; font-weight: 700; color: var(--texto-suave); }
   #conteudo:not([data-aba-atual="todos"]):not([data-aba-atual="saida_armazem"]) #cartao-chegadas { display: none; }
   #conteudo:not([data-aba-atual="todos"]):not([data-aba-atual="reparo_externo"]) #cartao-reparos-abertos { display: none; }
   th { position: sticky; top: 0; background: var(--superficie-2); white-space: normal; vertical-align: bottom; font-size: 0.75rem; font-weight: 600; color: var(--texto-suave); border-bottom: 1px solid var(--borda); }
@@ -538,6 +561,9 @@
   .status-armazem .ponto.morno { background: var(--aviso); }
   .status-armazem .ponto.frio { background: var(--erro); }
   .status-armazem .ponto.fora { background: var(--texto-fraco); }
+  .status-armazem .versao-pc { display: block; font-size: 0.75rem; color: var(--texto-fraco); }
+  .status-armazem .versao-pc.atras { color: var(--erro); font-weight: 700; }
+  .status-armazem .ponto.neutro { background: var(--texto-fraco); }
   /* Antes so o pontinho de 10px mudava de cor com o atraso - facil de nao
      notar. Acima de 2h sem sincronizar (ver `frescor`), o card inteiro
      ganha destaque de erro, do mesmo jeito que qualquer outro alerta ja
@@ -565,6 +591,9 @@
   .faixa-sync .status-armazens { gap: 6px; }
   .faixa-sync .status-armazem { flex: 0 0 auto; min-width: 0; padding: 0 12px 0 0; border: none; border-radius: 0; font-size: 0.8rem; background: transparent; }
   .faixa-sync .status-armazem.frio { background: transparent; color: var(--erro); font-weight: 600; }
+  /* B7/RECIFE (ARMAZENS_SEM_ALERTA_SYNC): pouco lancamento, ficar dias sem
+     sincronizar e normal - cinza, nao vermelho. */
+  .faixa-sync .status-armazem.neutro { color: var(--texto-suave); }
   .status-armazem .ponto { width: 7px !important; height: 7px !important; }
   .periodo-resumo {
     font-size: 0.8rem;
@@ -829,6 +858,19 @@
     .filtros-linha-principal .atalhos-periodo button, .filtros-linha-principal button { width: 100%; }
     .filtros-linha-principal input[type="date"] { min-width: 0; width: 100%; }
     .tabela-balanco th, .tabela-balanco td { padding: 6px 8px; }
+
+    /* Celular mais enxuto (v7.3): cabecalho em 2 linhas curtas (o selo
+       "somente leitura" fica so o cadeado) e cada movimento como lista
+       rotulo | valor lado a lado, em vez de rotulo em cima e valor embaixo -
+       o cartao de um movimento caia pela metade da altura. */
+    header h1 { font-size: 0.95rem; gap: 6px; }
+    .badge-somente-leitura [data-i18n] { display: none; }
+    header p { font-size: 0.7rem; }
+    .tabela-scroll td { display: grid; grid-template-columns: 84px 1fr; gap: 8px; align-items: baseline; padding: 2px 0; }
+    .tabela-scroll td::before { display: inline; font-size: 0.7rem; }
+    .tabela-scroll td:empty { display: none; }
+    .seletor-armazem .atalho { padding-left: 4px; padding-right: 4px; font-size: 0.8rem; }
+    .faixa-sync { margin-bottom: 10px; }
   }
 
   /* Bordas (pedido do responsavel, 2026-10-07): toda coluna de tabela e todo
@@ -923,7 +965,7 @@
       <svg class="icone-inline" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 8l-9-5-9 5 9 5 9-5z"/><path d="M3 8v8l9 5 9-5V8"/><path d="M12 13v8"/></svg>
     </span>
     <div>
-      <h1><span data-i18n="headerTitulo">Painel Ecoviva - Armazens A4 / B2 / B7</span>
+      <h1><span data-i18n="headerTitulo">Painel Ecoviva - Armazens A4 / B2 / B7 / RECIFE</span>
         <span class="badge-somente-leitura" title="Este painel so consegue LER os dados - o acesso usado aqui e um token do banco configurado para nunca aceitar escrita, reforcado pelo proprio servidor do banco (nao e so uma trava no codigo desta pagina). Os dados vem do app oficial de cada armazem, que registra cada lancamento com um hash de auditoria encadeado." data-i18n-title="badgeSomenteLeituraTitulo">
           <svg class="icone-inline" aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="5" y="11" width="14" height="9" rx="2"/><path d="M8 11V7a4 4 0 0 1 8 0v4"/></svg>
           <span data-i18n="badgeSomenteLeitura">somente leitura</span>
@@ -978,12 +1020,14 @@
             <button type="button" class="atalho" role="radio" data-armazem="A4">A4</button>
             <button type="button" class="atalho" role="radio" data-armazem="B2">B2</button>
             <button type="button" class="atalho" role="radio" data-armazem="B7">B7</button>
+            <button type="button" class="atalho" role="radio" data-armazem="RECIFE">RECIFE</button>
           </div>
           <select id="filtro-armazem" hidden>
             <option value="" data-i18n="opcaoTodos">Todos</option>
             <option value="A4">A4</option>
             <option value="B2">B2</option>
             <option value="B7">B7</option>
+            <option value="RECIFE">RECIFE</option>
           </select>
         </label>
         <label><span data-i18n="filtroDeLabel">De</span>
@@ -1081,6 +1125,26 @@
       <ul id="atencao-itens" class="lista-atencao"></ul>
       <p id="atencao-no-prazo" class="atencao-no-prazo"></p>
     </section>
+
+    <!-- SC -> RECIFE (v7.3): o que saiu de SC de caminhao e ainda nao foi
+         confirmado no RECIFE, com os dias de viagem, e o que o RECIFE recebeu
+         e entregou no periodo. Aberto por padrao: e a operacao nova. -->
+    <div class="cartao cartao-pendencia" id="cartao-recife">
+      <details open>
+        <summary><h3><span data-i18n="recifeTitulo">SC &rarr; RECIFE</span> <span class="contagem" id="contagem-recife"></span></h3></summary>
+        <div id="conteudo-recife" class="lista-pendentes"></div>
+      </details>
+    </div>
+
+    <!-- Pontos para conferir (v7.3): os mesmos avisos da folha do fechamento
+         do app (lib/conferencia.ts), para os 4 armazens, no periodo. -->
+    <div class="cartao cartao-pendencia" id="cartao-conferir">
+      <details>
+        <summary><h3><span data-i18n="conferirTitulo">Pontos para conferir</span> <span class="contagem" id="contagem-conferir"></span></h3></summary>
+        <p class="subtitulo-cartao" data-i18n="conferirSubtitulo">Os mesmos avisos da folha do fechamento: pedido lancado 2 vezes, quantidade recebida diferente, modelo em categorias diferentes, insumo na aba Armazem.</p>
+        <div id="lista-conferir" class="lista-pendentes"></div>
+      </details>
+    </div>
 
     <!-- Pendencias (cobrar): logo abaixo do "Precisa de atencao", recolhidas com a
          contagem no titulo - a lista inteira so abre no clique (ou no "Ver" do
@@ -1366,7 +1430,7 @@
       senhaPlaceholder: "Senha",
       botaoEntrar: "Entrar",
       senhaIncorreta: "Senha incorreta.",
-      headerTitulo: "Painel Ecoviva - Armazéns A4 / B2 / B7",
+      headerTitulo: "Painel Ecoviva - Armazéns A4 / B2 / B7 / RECIFE",
       badgeSomenteLeitura: "somente leitura",
       badgeSomenteLeituraTitulo: "Este painel só consegue LER os dados - o acesso usado aqui e um token do banco configurado para nunca aceitar escrita, reforçado pelo próprio servidor do banco (não e só uma trava no código desta página). Os dados vem do app oficial de cada armazém, que registra cada lançamento com um hash de auditoria encadeado.",
       filtroPedidoLabel: "Número do pedido",
@@ -1439,6 +1503,30 @@
       rodapePagina: "Este painel espelha os dados do app oficial dos armazéns em tempo quase real - não e a fonte oficial nem o lugar pra conferir a integridade de um lançamento específico (cada lançamento tem um hash de auditoria encadeado que fica no app, não reproduzido aqui).",
       statusCarregando: "Carregando...",
       nuncaSincronizou: "nunca sincronizou",
+      versaoAntiga: "versao antiga - instalar a {versao}",
+      versaoAntes72: "versao anterior a 7.2",
+      atencaoVersoes: "{n} PC(s) sem a versao mais nova ({versao})",
+      recifeTitulo: "SC → RECIFE",
+      recifeEmTransito: "{n} em transito",
+      recifeEmTransitoRotulo: "Em transito (aguardando o RECIFE confirmar)",
+      recifeRecebidoPeriodo: "Recebido no RECIFE no periodo",
+      recifeSaiuPeriodo: "Saiu do RECIFE para clientes no periodo",
+      recifeNadaEmTransito: "Nada em transito para o RECIFE.",
+      recifeDias: "{n} dia(s) de viagem",
+      recifePedido: "pedido",
+      recifeTotalEmTransito: "Em transito",
+      recifeUnidades: "unidades",
+      conferirTitulo: "Pontos para conferir",
+      conferirSubtitulo: "Os mesmos avisos da folha do fechamento: pedido lancado 2 vezes, quantidade recebida diferente, modelo em categorias diferentes, insumo na aba Armazem.",
+      atencaoConferir: "{n} ponto(s) para conferir nos lancamentos do periodo",
+      atencaoConferirDetalhe: "Pedido repetido, quantidade divergente ou categoria trocada - ver Pontos para conferir.",
+      conferirPedidoRepetido: "Pedido {pedido} {acao} {n} vezes ({horas}, {un} un. no total) - confira se nao e a mesma remessa lancada duas vezes.",
+      conferirEnviadoPara: "enviado para {armazem}",
+      conferirRecebidoDe: "recebido do {armazem}",
+      conferirCategoria: "{modelo} esta como {outras}, mas no resto do dia e {maisUsada} ({n} lanc.) - confira a categoria.",
+      conferirComo: "{categoria} as {horas}",
+      conferirDivergente: "{hora}: recebido {detalhe} enviado(s) do {origem} - a diferenca precisa estar explicada.",
+      conferirInsumo: "{hora}: {n} itens \"outro\" na aba Armazem - se for embalagem/insumo, o lugar e a aba Montagem.",
       tempoAgoraMesmo: "agora mesmo",
       badgePendente: "pendente",
       semDadosPeriodo: "Sem dados no período.",
@@ -1568,7 +1656,7 @@
       atencaoRecusasDetalhe: "Quem enviou precisa estornar o envio - ver Erros e correções.",
       atencaoNoPrazo: "Em aberto, ainda no prazo:",
       noPrazoChamados: "{n} chamado(s)",
-      noPrazoTransf: "{n} transferência(s) de hoje",
+      noPrazoTransf: "{n} transferência(s) no prazo",
       atencaoPedidosVelhos: "{n} pedido(s) entre armazéns sem resposta desde ontem ou antes",
       atencaoPedidosDetalhe: "Mais antigo: {origem} pediu ao {destino} em {data}.",
       noPrazoPedidos: "{n} pedido(s) entre armazéns de hoje",
@@ -1677,7 +1765,7 @@
       senhaPlaceholder: "密码",
       botaoEntrar: "进入",
       senhaIncorreta: "密码错误。",
-      headerTitulo: "Ecoviva 面板 - A4 / B2 / B7 仓库",
+      headerTitulo: "Ecoviva 面板 - A4 / B2 / B7 / RECIFE 仓库",
       badgeSomenteLeitura: "只读",
       badgeSomenteLeituraTitulo: "此面板只能读取数据 - 所用的访问令牌被配置为永不接受写入，并由数据库服务器本身强制执行（不仅仅是本页代码里的限制）。数据来自各仓库的官方应用，每条记录都带有链式审计哈希。",
       filtroPedidoLabel: "订单号",
@@ -1750,6 +1838,30 @@
       rodapePagina: "此面板近实时镜像 各仓库官方应用的数据 - 它不是官方数据源，也不是核实某条记录完整性的地方（每条记录在官方应用中都有一个链式审计哈希，此处不会重现）。",
       statusCarregando: "加载中...",
       nuncaSincronizou: "从未同步",
+      versaoAntiga: "旧版本 - 请安装 {versao}",
+      versaoAntes72: "7.2 之前的版本",
+      atencaoVersoes: "{n} 台电脑未安装最新版本（{versao}）",
+      recifeTitulo: "SC → RECIFE",
+      recifeEmTransito: "{n} 在途",
+      recifeEmTransitoRotulo: "在途（等待 RECIFE 确认）",
+      recifeRecebidoPeriodo: "期间 RECIFE 收货",
+      recifeSaiuPeriodo: "期间 RECIFE 发给客户",
+      recifeNadaEmTransito: "没有发往 RECIFE 的在途货物。",
+      recifeDias: "运输 {n} 天",
+      recifePedido: "订单",
+      recifeTotalEmTransito: "在途",
+      recifeUnidades: "件",
+      conferirTitulo: "需要核对的地方",
+      conferirSubtitulo: "与日结单相同的提示：订单录入两次、收货数量不同、同一型号不同类别、仓库页录入耗材。",
+      atencaoConferir: "期间记录中有 {n} 处需要核对",
+      atencaoConferirDetalhe: "订单重复、数量不符或类别错误 - 见“需要核对的地方”。",
+      conferirPedidoRepetido: "订单 {pedido} {acao} {n} 次（{horas}，共 {un} 件）- 请确认不是同一批货录入两次。",
+      conferirEnviadoPara: "发往 {armazem}",
+      conferirRecebidoDe: "收自 {armazem}",
+      conferirCategoria: "{modelo} 被记为 {outras}，但当天其他记录是 {maisUsada}（{n} 条）- 请核对类别。",
+      conferirComo: "{categoria}（{horas}）",
+      conferirDivergente: "{hora}：收到 {detalhe}（来自 {origem}）- 差异需要说明。",
+      conferirInsumo: "{hora}：仓库页有 {n} 件“其他” - 如果是包装/耗材，应录入装配页。",
       tempoAgoraMesmo: "刚刚",
       badgePendente: "待处理",
       semDadosPeriodo: "该时段无数据。",
@@ -1879,7 +1991,7 @@
       atencaoRecusasDetalhe: "发货方需要冲销该发货 - 见“错误与更正”。",
       atencaoNoPrazo: "未结但仍在期限内：",
       noPrazoChamados: "{n} 个工单",
-      noPrazoTransf: "今天的 {n} 笔调拨",
+      noPrazoTransf: "{n} 笔调拨在期限内",
       atencaoPedidosVelhos: "{n} 个仓库间请求自昨天或更早仍未回复",
       atencaoPedidosDetalhe: "最早：{origem} 向 {destino} 请求，于 {data}。",
       noPrazoPedidos: "今天的 {n} 个仓库间请求",
@@ -2050,6 +2162,8 @@
       renderizarOpcoesResponsavel(ultimosNomesResponsavelCache);
       renderizarStatusArmazens(ultimaSincPorArmazemCache);
       renderizarPendentes(ultimosPendentesCache);
+      renderizarRecife(null, null);
+      renderizarConferir(null);
       renderizarReparosAbertos(ultimosReparosAbertosCache);
       renderizarAssistenciasAbertas(ultimasAssistenciasAbertasCache);
       if (ultimosFiltrados && ultimosFiltrados.movimentos) reaplicarBusca();
@@ -2099,14 +2213,16 @@
   // gravado e sincronizado no Turso.
   // Armazens fixos do sistema (ARMAZENS_PADRAO em src-tauri/src/db/mod.rs no
   // app) - lista curta e conhecida, entao nao precisa de uma consulta separada
-  // so pra descobrir quais existem. B7 desde 2026-10-22 (#113).
-  var CODIGOS_ARMAZENS = ["A4", "B2", "B7"];
+  // so pra descobrir quais existem. B7 desde 2026-10-22 (#113), RECIFE desde
+  // 2026-11-17 (filial PE).
+  var CODIGOS_ARMAZENS = ["A4", "B2", "B7", "RECIFE"];
   // "Ultima sincronizacao" e o ultimo lancamento enviado, nao um sinal de vida
   // do PC: o B7 ainda nao tem conferente (lancado do PC do Jhon, pouco
   // movimento) e ficaria em alerta vermelho quase o dia todo. O status dele
   // continua aparecendo no topo, so nao vira alerta em "Precisa de atencao".
-  // Tirar daqui quando o B7 tiver conferente fixa.
-  var ARMAZENS_SEM_ALERTA_SYNC = ["B7"];
+  // Tirar daqui quando o B7 tiver conferente fixa. RECIFE comeca so recebendo
+  // scooter em caixa vinda de SC (pouco lancamento): mesmo caso.
+  var ARMAZENS_SEM_ALERTA_SYNC = ["B7", "RECIFE"];
 
   var COLUNAS_MOVIMENTO = "armazem_codigo, id_origem, fluxo, tipo, data, hora, usuario_nome, " +
     "numero_pedido, status, estornado_de, itens_json, armazem_destino_codigo, " +
@@ -2264,7 +2380,11 @@
     var corpo = await resposta.json();
     var execucao = corpo.results && corpo.results[0];
     if (!execucao || execucao.type !== "ok") {
-      throw new Error("Resposta inesperada do Turso.");
+      var erro = new Error("Resposta inesperada do Turso.");
+      // Detalhe do Turso (ex.: "no such table") so para o codigo decidir -
+      // a mensagem mostrada na tela continua a mesma.
+      erro.detalheTurso = String((execucao && execucao.error && execucao.error.message) || "");
+      throw erro;
     }
     return execucao.response.result.rows;
   }
@@ -2743,8 +2863,55 @@
     return "frio";
   }
 
+  // Versao do app em cada PC (v7.2, tabela pcs_versao gravada pelo app 1x por
+  // hora). Lida no maximo a cada 30 min (cota do Turso) e fora do loop de 5
+  // min; tabela ainda inexistente (PCs sem a v7.2) = sem versao, sem erro.
+  var versoesPcs = {};
+  var versoesPcsLidasEm = 0;
+  // true depois de ler com sucesso OU de o Turso responder que a tabela nao
+  // existe (nenhum PC com a v7.2 ainda). Falha de rede nao conta.
+  var versoesPcsConhecidas = false;
+  var SQL_VERSOES_PCS = "SELECT armazem_codigo, versao, visto_em FROM pcs_versao";
+  function compararVersao(a, b) {
+    var pa = String(a).split(".").map(Number), pb = String(b).split(".").map(Number);
+    for (var i = 0; i < 3; i++) {
+      var d = (pa[i] || 0) - (pb[i] || 0);
+      if (d !== 0) return d;
+    }
+    return 0;
+  }
+  function versaoMaisNova(versoes) {
+    return Object.keys(versoes).reduce(function (maior, codigo) {
+      var v = versoes[codigo].versao;
+      return !maior || compararVersao(v, maior) > 0 ? v : maior;
+    }, "");
+  }
+  async function atualizarVersoesPcs() {
+    if (Date.now() - versoesPcsLidasEm < 30 * 60 * 1000) return;
+    versoesPcsLidasEm = Date.now();
+    try {
+      var linhas = await executarSql(SQL_VERSOES_PCS, []);
+      var novo = {};
+      linhas.forEach(function (l) { novo[l[0].value] = { versao: l[1].value, vistoEm: l[2].value }; });
+      versoesPcs = novo;
+      versoesPcsConhecidas = true;
+      renderizarStatusArmazens(ultimaSincPorArmazemCache);
+      renderizarAtencao();
+    } catch (e) {
+      // pcs_versao ainda nao existe no Turso: nenhum PC tem a v7.2.
+      if (/no such table/i.test(String(e && (e.detalheTurso || e.message)))) {
+        versoesPcs = {};
+        versoesPcsConhecidas = true;
+        renderizarStatusArmazens(ultimaSincPorArmazemCache);
+      } else {
+        versoesPcsLidasEm = 0; // tenta de novo na proxima atualizacao
+      }
+    }
+  }
+
   function renderizarStatusArmazens(porArmazem) {
     ultimaSincPorArmazemCache = porArmazem;
+    var maisNova = versaoMaisNova(versoesPcs);
     var el = document.getElementById("status-armazens");
     el.innerHTML = CODIGOS_ARMAZENS.map(function (codigo) {
       var ultimo = porArmazem[codigo];
@@ -2752,9 +2919,19 @@
         ? (idiomaAtual === "zh" ? "同步于 " + tempoRelativo(ultimo) : "sincronizado " + tempoRelativo(ultimo))
         : t("nuncaSincronizou");
       var estado = frescor(ultimo);
+      // B7/RECIFE: dias sem sincronizar e normal (pouco lancamento) - cinza.
+      if (estado === "frio" && ARMAZENS_SEM_ALERTA_SYNC.indexOf(codigo) !== -1) estado = "neutro";
       var titulo = estado === "fora" ? ' title="' + t("foraExpediente") + '"' : "";
+      var pc = versoesPcs[codigo];
+      var atras = pc && maisNova && compararVersao(pc.versao, maisNova) < 0;
+      // Sem linha em pcs_versao (ja lida) = o PC ainda roda uma versao que
+      // nao grava a versao, ou seja, anterior a 7.2.
+      var versao = pc
+        ? '<span class="versao-pc' + (atras ? ' atras' : '') + '">v' + escaparHtml(pc.versao) +
+          (atras ? " - " + escaparHtml(preencher(t("versaoAntiga"), { versao: "v" + maisNova })) : "") + "</span>"
+        : (versoesPcsConhecidas ? '<span class="versao-pc' + (maisNova ? ' atras' : '') + '">' + t("versaoAntes72") + "</span>" : "");
       return '<div class="status-armazem ' + estado + '"' + titulo + '><span class="ponto ' + estado + '"></span>' +
-        '<span><strong>' + codigo + '</strong>' + texto + '</span></div>';
+        '<span><strong>' + codigo + '</strong>' + texto + versao + '</span></div>';
     }).join("");
   }
 
@@ -3054,6 +3231,207 @@
       return '<p><strong>' + escaparHtml(m.container) + "</strong> - " + m.armazem_codigo + " - " +
         formatarData(m.data) + " " + m.hora + " - " + modelos +
         (m.quem_descarregou ? " - " + t("chegadaDescarregou") + ": " + escaparHtml(m.quem_descarregou) : "") + "</p>";
+    }).join("");
+  }
+
+  // Resumo de uma carga para o RECIFE (v7.3): total, modelos somados pela
+  // descricao (ou categoria, se sem descricao) do maior para o menor, e a
+  // montagem quando e a mesma para todos os itens - para nao repetir
+  // "[Em caixa]" 12 vezes numa carga de 279 scooters.
+  function resumoCargaRecife(itens) {
+    var modelos = [], porChave = {}, montagens = {};
+    (itens || []).forEach(function (it) {
+      var qtd = it.quantidade || 0;
+      var nome = it.descricao || it.categoria;
+      var chave = it.categoria + "|" + nome;
+      if (!porChave[chave]) { porChave[chave] = { categoria: it.categoria, nome: nome, temDescricao: !!it.descricao, qtd: 0 }; modelos.push(porChave[chave]); }
+      porChave[chave].qtd += qtd;
+      montagens[it.montagem || ""] = true;
+    });
+    modelos.sort(function (a, b) { return b.qtd - a.qtd || a.nome.localeCompare(b.nome); });
+    var listaMontagens = Object.keys(montagens);
+    return {
+      total: modelos.reduce(function (s, m) { return s + m.qtd; }, 0),
+      modelos: modelos,
+      montagemUnica: listaMontagens.length === 1 && listaMontagens[0] ? listaMontagens[0] : null
+    };
+  }
+
+  // ---- SC -> RECIFE (v7.3) ----
+  var ultimosMovimentosRecifeCache = [];
+  function renderizarRecife(pendentes, movimentos) {
+    if (pendentes) ultimosPendentesRecifeCache = pendentes;
+    if (movimentos) ultimosMovimentosRecifeCache = movimentos;
+    var armazem = document.getElementById("filtro-armazem").value;
+    var hoje = dataIso(new Date());
+    var emTransito = (ultimosPendentesRecifeCache || []).filter(function (m) {
+      return m.armazem_destino_codigo === "RECIFE" && (!armazem || armazem === "RECIFE" || armazem === m.armazem_codigo);
+    }).sort(function (a, b) { return (a.data + a.hora).localeCompare(b.data + b.hora); });
+    var estornados = {};
+    ultimosMovimentosRecifeCache.forEach(function (m) {
+      if (m.estornado_de != null) estornados[m.armazem_codigo + ":" + m.estornado_de] = true;
+    });
+    var validosRecife = ultimosMovimentosRecifeCache.filter(function (m) {
+      return m.armazem_codigo === "RECIFE" && m.estornado_de == null && !estornados["RECIFE:" + m.id_origem] && !ehRecusaDeRecebimento(m);
+    });
+    var recebido = validosRecife.filter(function (m) { return m.tipo === "entrada" && m.recebido_de_armazem_codigo; })
+      .reduce(function (s, m) { return s + totalItens(m.itens); }, 0);
+    var saiu = validosRecife.filter(function (m) { return m.tipo === "saida" && !m.armazem_destino_codigo; })
+      .reduce(function (s, m) { return s + totalItens(m.itens); }, 0);
+    var cartao = document.getElementById("cartao-recife");
+    // Filtrado num armazem de SC sem nada indo pro RECIFE: o cartao some.
+    cartao.classList.toggle("vazio", !!armazem && armazem !== "RECIFE" && emTransito.length === 0);
+    document.getElementById("contagem-recife").textContent = emTransito.length
+      ? "(" + preencher(t("recifeEmTransito"), { n: emTransito.length }) + ")" : "";
+    var html = '<div class="recife-resumo"><span>' + t("recifeRecebidoPeriodo") + " <strong>" + formatarNumero(recebido) + "</strong></span>" +
+      "<span>" + t("recifeSaiuPeriodo") + " <strong>" + formatarNumero(saiu) + "</strong></span>" +
+      (emTransito.length ? "<span>" + t("recifeTotalEmTransito") + " <strong>" + formatarNumero(emTransito.reduce(function (s, m) { return s + totalItens(m.itens || []); }, 0)) +
+        "</strong> " + t("recifeUnidades") + "</span>" : "") + "</div>";
+    if (!emTransito.length) {
+      html += "<p>" + t("recifeNadaEmTransito") + "</p>";
+    } else {
+      html += '<p class="lista-conferir-armazem">' + t("recifeEmTransitoRotulo") + "</p>" + emTransito.map(function (m) {
+        var dias = diasEntre(m.data, hoje);
+        var atrasado = dias >= diasAlertaTransferencia(m);
+        var carga = resumoCargaRecife(m.itens);
+        var montagem = carga.montagemUnica ? montagemTexto(carga.montagemUnica) : null;
+        var modelos = carga.modelos.map(function (md) {
+          return "<li><strong>" + formatarNumero(md.qtd) + "</strong>" +
+            (md.temDescricao ? escaparHtml(md.nome) : rotuloCategoria(md.categoria)) + "</li>";
+        }).join("");
+        return '<div class="recife-carga"><div class="recife-carga-topo">' +
+          '<span class="recife-carga-total">' + formatarNumero(carga.total) + " " + t("recifeUnidades") + "</span>" +
+          '<span class="recife-carga-meta">' + escaparHtml(m.armazem_codigo) + " &rarr; RECIFE &middot; " + formatarData(m.data) + " " + m.hora +
+          (m.numero_pedido ? " &middot; " + t("recifePedido") + " " + escaparHtml(m.numero_pedido) : "") +
+          (montagem ? " &middot; " + montagem : "") + "</span>" +
+          '<span class="recife-dias' + (atrasado ? " atrasado" : "") + '">' + preencher(t("recifeDias"), { n: dias }) + "</span>" +
+          '</div><ul class="recife-modelos">' + modelos + "</ul></div>";
+      }).join("");
+    }
+    document.getElementById("conteudo-recife").innerHTML = html;
+  }
+  var ultimosPendentesRecifeCache = [];
+
+  // ---- Pontos para conferir (v7.3) ----
+  // Espelho de `pontosDeConferencia` (src/lib/conferencia.ts) do app. O Turso
+  // nao tem o "No" do dia nem `retirada_completa`: a referencia e a hora, e a
+  // regra "baixado para fora 2x" fica de fora (retirada parcial legitima
+  // viraria alarme falso).
+  var CATEGORIAS_VEICULO_PAINEL = { scooter: 1, triciclo: 1, patinete: 1 };
+  var LIMITE_OUTRO_NO_ARMAZEM = 20;
+  var ultimosPontosConferirCache = 0;
+  function chaveSoltaPainel(valor) {
+    return String(valor || "").normalize("NFD").replace(/[̀-ͯ]/g, "").toUpperCase().replace(/[^\p{L}\p{N}]/gu, "");
+  }
+  function pedidoRealPainel(numero) { return /[1-9\p{L}]/u.test(numero || ""); }
+  function padronizarPedidoPainel(valor) {
+    return String(valor || "").trim().replace(/\s+/g, " ").toUpperCase().replace(/\s*([-/])\s*/g, "$1");
+  }
+  function modeloDoVeiculoPainel(descricao) {
+    var limpa = String(descricao || "").trim().toUpperCase();
+    var casou = limpa.match(/^([A-Z]{1,4})[\s-]*(\d{1,4})/);
+    var texto = casou ? casou[1] + "-" + casou[2] : (limpa.split(/\s+/)[0] || "");
+    var chave = chaveSoltaPainel(texto);
+    return chave.length >= 2 ? { chave: chave, texto: texto } : null;
+  }
+  function pontosParaConferir(movimentos) {
+    var estornados = {};
+    movimentos.forEach(function (m) {
+      if (m.estornado_de != null) estornados[m.armazem_codigo + ":" + m.estornado_de] = true;
+    });
+    var porDia = {};
+    movimentos.forEach(function (m) {
+      if (m.estornado_de != null || estornados[m.armazem_codigo + ":" + m.id_origem] || ehRecusaDeRecebimento(m)) return;
+      var k = m.armazem_codigo + "|" + m.data;
+      (porDia[k] = porDia[k] || []).push(m);
+    });
+    var grupos = [];
+    Object.keys(porDia).sort().reverse().forEach(function (k) {
+      var lista = porDia[k].slice().sort(function (a, b) { return a.id_origem - b.id_origem; });
+      var pontos = [];
+      // 1. Mesmo pedido enviado/recebido 2x no dia.
+      var repetidos = {};
+      lista.forEach(function (m) {
+        if (!pedidoRealPainel(m.numero_pedido)) return;
+        var pedido = padronizarPedidoPainel(m.numero_pedido), chave, acao;
+        if (m.tipo === "saida" && m.armazem_destino_codigo) {
+          chave = "envio|" + m.armazem_destino_codigo + "|" + pedido;
+          acao = preencher(t("conferirEnviadoPara"), { armazem: m.armazem_destino_codigo });
+        } else if (m.tipo === "entrada" && m.recebido_de_armazem_codigo) {
+          chave = "receb|" + m.recebido_de_armazem_codigo + "|" + pedido;
+          acao = preencher(t("conferirRecebidoDe"), { armazem: m.recebido_de_armazem_codigo });
+        } else return;
+        var g = repetidos[chave] || (repetidos[chave] = { pedido: pedido, acao: acao, lista: [] });
+        g.lista.push(m);
+      });
+      Object.keys(repetidos).forEach(function (c) {
+        var g = repetidos[c];
+        if (g.lista.length < 2) return;
+        pontos.push(preencher(t("conferirPedidoRepetido"), {
+          pedido: escaparHtml(g.pedido), acao: escaparHtml(g.acao), n: g.lista.length,
+          horas: g.lista.map(function (m) { return m.hora; }).join(", "),
+          un: g.lista.reduce(function (s, m) { return s + totalItens(m.itens); }, 0)
+        }));
+      });
+      // 2. Mesmo modelo de veiculo em categorias diferentes no mesmo dia.
+      var porModelo = {};
+      lista.forEach(function (m) {
+        (m.itens || []).forEach(function (it) {
+          if (!CATEGORIAS_VEICULO_PAINEL[it.categoria] || !it.descricao) return;
+          var modelo = modeloDoVeiculoPainel(it.descricao);
+          if (!modelo) return;
+          var r = porModelo[modelo.chave] || (porModelo[modelo.chave] = { texto: modelo.texto, cat: {} });
+          var horas = r.cat[it.categoria] || (r.cat[it.categoria] = []);
+          if (horas.indexOf(m.hora) === -1) horas.push(m.hora);
+        });
+      });
+      Object.keys(porModelo).forEach(function (c) {
+        var r = porModelo[c];
+        var ordenadas = Object.keys(r.cat).map(function (cat) { return [cat, r.cat[cat]]; })
+          .sort(function (x, y) { return y[1].length - x[1].length; });
+        if (ordenadas.length < 2) return;
+        var outras = ordenadas.slice(1).map(function (o) {
+          var horas = o[1].length > 5 ? o[1].slice(0, 5).join(", ") + " ..." : o[1].join(", ");
+          return preencher(t("conferirComo"), { categoria: rotuloCategoria(o[0]), horas: horas });
+        }).join(" / ");
+        pontos.push(preencher(t("conferirCategoria"), {
+          modelo: escaparHtml(r.texto), outras: outras, maisUsada: rotuloCategoria(ordenadas[0][0]), n: ordenadas[0][1].length
+        }));
+      });
+      // 3. Recebido com quantidade diferente da enviada.
+      lista.forEach(function (m) {
+        var div = (m.itens || []).filter(function (it) { return it.quantidade_enviada != null && it.quantidade_enviada !== it.quantidade; });
+        if (!div.length) return;
+        pontos.push(preencher(t("conferirDivergente"), {
+          hora: m.hora, origem: escaparHtml(m.recebido_de_armazem_codigo || "?"),
+          detalhe: div.map(function (it) { return it.quantidade + "/" + it.quantidade_enviada; }).join(", ")
+        }));
+      });
+      // 4. Muito item "outro" na aba Armazem (insumo no lugar errado).
+      lista.forEach(function (m) {
+        if (m.fluxo !== "saida_armazem") return;
+        var outros = (m.itens || []).filter(function (it) { return it.categoria === "outro"; })
+          .reduce(function (s, it) { return s + (it.quantidade || 0); }, 0);
+        if (outros >= LIMITE_OUTRO_NO_ARMAZEM) pontos.push(preencher(t("conferirInsumo"), { hora: m.hora, n: outros }));
+      });
+      if (pontos.length) {
+        var partes = k.split("|");
+        grupos.push({ armazem: partes[0], data: partes[1], pontos: pontos });
+      }
+    });
+    return grupos;
+  }
+  var ultimosMovimentosConferirCache = [];
+  function renderizarConferir(movimentos) {
+    if (movimentos) ultimosMovimentosConferirCache = movimentos;
+    var grupos = pontosParaConferir(ultimosMovimentosConferirCache);
+    var total = grupos.reduce(function (s, g) { return s + g.pontos.length; }, 0);
+    ultimosPontosConferirCache = total;
+    document.getElementById("cartao-conferir").classList.toggle("vazio", total === 0);
+    document.getElementById("contagem-conferir").textContent = "(" + total + ")";
+    document.getElementById("lista-conferir").innerHTML = grupos.map(function (g) {
+      return '<p class="lista-conferir-armazem">' + escaparHtml(g.armazem) + " - " + formatarData(g.data) + "</p>" +
+        g.pontos.map(function (txt) { return "<p>" + txt + "</p>"; }).join("");
     }).join("");
   }
 
@@ -4023,6 +4401,12 @@
   // ainda no prazo vira uma linha discreta embaixo.
   var DIAS_ALERTA_CHAMADO = 7; // mesmo prazo do app (AssistenciaTecnica.tsx)
   var DIAS_ALERTA_TRANSFERENCIA = 1;
+  // SC -> PE vai de caminhao e leva dias: a transferencia para RECIFE so vira
+  // aviso depois deste prazo (nao a partir de "ontem", como entre A4/B2/B7).
+  var DIAS_ALERTA_TRANSFERENCIA_POR_DESTINO = { RECIFE: 7 };
+  function diasAlertaTransferencia(m) {
+    return DIAS_ALERTA_TRANSFERENCIA_POR_DESTINO[m.armazem_destino_codigo] || DIAS_ALERTA_TRANSFERENCIA;
+  }
   var DIAS_ALERTA_REPARO = 15;
 
   function linhaAtencao(nivel, texto, detalhe, alvo) {
@@ -4072,7 +4456,7 @@
     var transf = pendentesNoFiltro(ultimosPendentesCache || []).slice().sort(function (a, b) {
       return (a.data + a.hora).localeCompare(b.data + b.hora);
     });
-    var transfVelhas = transf.filter(function (m) { return diasEntre(m.data, hoje) >= DIAS_ALERTA_TRANSFERENCIA; });
+    var transfVelhas = transf.filter(function (m) { return diasEntre(m.data, hoje) >= diasAlertaTransferencia(m); });
     if (transfVelhas.length) {
       var t0 = transfVelhas[0];
       avisos.push(linhaAtencao("aviso", preencher(t("atencaoTransfVelhas"), { n: transfVelhas.length }),
@@ -4114,6 +4498,25 @@
       }).join(" · ") + (diasSemFechamentoAtual.length > 3 ? " ..." : "");
       avisos.push(linhaAtencao("aviso", preencher(t("atencaoSemFechamentoTexto"), { n: diasSemFechamentoAtual.length }),
         exemplos, 'data-ir-subaba="operacao"'));
+    }
+
+    if (ultimosPontosConferirCache) {
+      avisos.push(linhaAtencao("aviso", preencher(t("atencaoConferir"), { n: ultimosPontosConferirCache }),
+        t("atencaoConferirDetalhe"), 'data-ir="cartao-conferir"'));
+    }
+
+    // Versao por PC: so quando algum PC ja tem a mais nova (instalacao em
+    // andamento) - ai quem ficou para tras vira aviso.
+    var maisNovaPc = versaoMaisNova(versoesPcs);
+    if (maisNovaPc) {
+      var atrasados = CODIGOS_ARMAZENS.filter(function (c) {
+        if (armazem && c !== armazem) return false;
+        return !versoesPcs[c] || compararVersao(versoesPcs[c].versao, maisNovaPc) < 0;
+      });
+      if (atrasados.length) {
+        avisos.push(linhaAtencao("aviso", preencher(t("atencaoVersoes"), { n: atrasados.length, versao: "v" + maisNovaPc }),
+          atrasados.map(function (c) { return c + ": " + (versoesPcs[c] ? "v" + escaparHtml(versoesPcs[c].versao) : t("versaoAntes72")); }).join(" · "), ""));
+      }
     }
 
     var todas = alertas.concat(avisos);
@@ -5092,7 +5495,10 @@
         comparacaoInsights: comparacaoInsights
       };
       renderizarPendentes(pendentes);
+      renderizarRecife(pendentes, dadosFiltrados.movimentos);
+      renderizarConferir(dadosFiltrados.movimentos);
       renderizarStatusArmazens(ultimaSincPorArmazem);
+      atualizarVersoesPcs();
       reaplicarBusca();
       var hora = new Date().toLocaleTimeString(idiomaAtual === "zh" ? "zh-CN" : "pt-BR");
       elStatus.textContent = idiomaAtual === "zh"

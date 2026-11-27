@@ -32,13 +32,20 @@ const [origem, destino] = process.argv.slice(2);
 if (!origem || !destino) falhar('uso: cifrar-credenciais-painel.mjs <template> <saida>');
 
 const senha = process.env.PAINEL_SENHA ?? '';
-const url = process.env.TURSO_PAINEL_URL ?? '';
+// `libsql://banco.turso.io` e `https://banco.turso.io` sao o mesmo endpoint; o
+// painel usa fetch (HTTP), entao grava sempre o https.
+const url = (process.env.TURSO_PAINEL_URL ?? '').trim().replace(/^libsql:\/\//i, 'https://');
 const token = process.env.TURSO_PAINEL_TOKEN ?? '';
 
 // Falha alto em vez de publicar uma pagina quebrada ou sem protecao: no
 // workflow de deploy isso aborta o job antes do upload, e a versao anterior
 // do painel continua no ar.
 if (!url || !token) falhar('TURSO_PAINEL_URL e TURSO_PAINEL_TOKEN precisam estar definidos.');
+// A CSP do painel (meta no index.html) so libera connect-src https://*.turso.io:
+// outra URL publicaria um painel que nao consegue buscar nada.
+if (!/^https:\/\/[a-z0-9.-]+\.turso\.io\/?$/i.test(url)) {
+  falhar('TURSO_PAINEL_URL precisa ser https://<banco>.turso.io (a CSP do painel so libera esse dominio).');
+}
 if (senha.length < SENHA_MINIMA) {
   falhar(`PAINEL_SENHA precisa ter pelo menos ${SENHA_MINIMA} caracteres.`);
 }
