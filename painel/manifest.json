@@ -1,6 +1,6 @@
 {
-  "name": "Painel Ecoviva - Armazens",
-  "short_name": "Painel Ecoviva",
+  "name": "Painel scooter - Armazens",
+  "short_name": "Painel scooter",
   "description": "Painel somente-leitura de movimentos dos armazens A4/B2",
   "lang": "pt-BR",
   "start_url": "./",

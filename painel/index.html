@@ -13,7 +13,7 @@
 <link rel="apple-touch-icon" href="icons/icon-192.png" />
 <link rel="manifest" href="manifest.json" />
 <meta name="theme-color" content="#2b241d" />
-<title>Painel Ecoviva - Armazens</title>
+<title>Painel scooter - Armazens</title>
 <style>
   :root {
     color-scheme: light dark;
@@ -952,7 +952,7 @@
     <button type="button" class="idioma-btn" data-idioma="pt">PT</button>
     <button type="button" class="idioma-btn" data-idioma="zh">中文</button>
   </div>
-  <h2 data-i18n="gateTitulo">Painel Ecoviva</h2>
+  <h2 data-i18n="gateTitulo">Painel scooter</h2>
   <p data-i18n="gateDescricao">Acesso restrito - digite a senha combinada com a gestao.</p>
   <input id="campo-senha" type="password" placeholder="Senha" data-i18n-placeholder="senhaPlaceholder" autofocus />
   <button id="botao-entrar" data-i18n="botaoEntrar">Entrar</button>
@@ -965,7 +965,7 @@
       <svg class="icone-inline" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 8l-9-5-9 5 9 5 9-5z"/><path d="M3 8v8l9 5 9-5V8"/><path d="M12 13v8"/></svg>
     </span>
     <div>
-      <h1><span data-i18n="headerTitulo">Painel Ecoviva - Armazens A4 / B2 / B7 / RECIFE</span>
+      <h1><span data-i18n="headerTitulo">Painel scooter - Armazens A4 / B2 / B7 / RECIFE</span>
         <span class="badge-somente-leitura" title="Este painel so consegue LER os dados - o acesso usado aqui e um token do banco configurado para nunca aceitar escrita, reforcado pelo proprio servidor do banco (nao e so uma trava no codigo desta pagina). Os dados vem do app oficial de cada armazem, que registra cada lancamento com um hash de auditoria encadeado." data-i18n-title="badgeSomenteLeituraTitulo">
           <svg class="icone-inline" aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="5" y="11" width="14" height="9" rx="2"/><path d="M8 11V7a4 4 0 0 1 8 0v4"/></svg>
           <span data-i18n="badgeSomenteLeitura">somente leitura</span>
@@ -1425,12 +1425,12 @@
 
   var TRADUCOES = {
     pt: {
-      gateTitulo: "Painel Ecoviva",
+      gateTitulo: "Painel scooter",
       gateDescricao: "Acesso restrito - digite a senha combinada com a gestão.",
       senhaPlaceholder: "Senha",
       botaoEntrar: "Entrar",
       senhaIncorreta: "Senha incorreta.",
-      headerTitulo: "Painel Ecoviva - Armazéns A4 / B2 / B7 / RECIFE",
+      headerTitulo: "Painel scooter - Armazéns A4 / B2 / B7 / RECIFE",
       badgeSomenteLeitura: "somente leitura",
       badgeSomenteLeituraTitulo: "Este painel só consegue LER os dados - o acesso usado aqui e um token do banco configurado para nunca aceitar escrita, reforçado pelo próprio servidor do banco (não e só uma trava no código desta página). Os dados vem do app oficial de cada armazém, que registra cada lançamento com um hash de auditoria encadeado.",
       filtroPedidoLabel: "Número do pedido",
@@ -1760,12 +1760,12 @@
       modalRelacionadoRetorno: "Retorno do reparo externo"
     },
     zh: {
-      gateTitulo: "Ecoviva 面板",
+      gateTitulo: "scooter 面板",
       gateDescricao: "受限访问 - 请输入与管理层约定的密码。",
       senhaPlaceholder: "密码",
       botaoEntrar: "进入",
       senhaIncorreta: "密码错误。",
-      headerTitulo: "Ecoviva 面板 - A4 / B2 / B7 / RECIFE 仓库",
+      headerTitulo: "scooter 面板 - A4 / B2 / B7 / RECIFE 仓库",
       badgeSomenteLeitura: "只读",
       badgeSomenteLeituraTitulo: "此面板只能读取数据 - 所用的访问令牌被配置为永不接受写入，并由数据库服务器本身强制执行（不仅仅是本页代码里的限制）。数据来自各仓库的官方应用，每条记录都带有链式审计哈希。",
       filtroPedidoLabel: "订单号",
@@ -3696,7 +3696,7 @@
     var link = document.createElement("a");
     var nomeAba = abaAtual ? rotuloFluxo(abaAtual) : t("opcaoTodos");
     link.href = url;
-    link.download = "Painel Ecoviva - " + nomeAba + " - " + dataIso(new Date()) + ".csv";
+    link.download = "Painel scooter - " + nomeAba + " - " + dataIso(new Date()) + ".csv";
     link.click();
     URL.revokeObjectURL(url);
   }
@@ -4707,7 +4707,7 @@
     var d = r.d, sac = r.sac, e = r.erros;
     var abas = {};
     abas["Resumo"] = [
-      ["Painel Ecoviva - relatorio", ""], ["Periodo / filtro", r.periodo], ["Gerado em", new Date().toLocaleString("pt-BR")], [],
+      ["Painel scooter - relatorio", ""], ["Periodo / filtro", r.periodo], ["Gerado em", new Date().toLocaleString("pt-BR")], [],
       ["Indicador", "Valor"],
       ["Saiu para fora (unidades)", d.total.saida_externa],
       ["  Veiculos", d.totalGrupo.veiculo.saida_externa], ["  Pecas", d.totalGrupo.peca.saida_externa],
@@ -4788,7 +4788,7 @@
         });
         XLSX.utils.book_append_sheet(wb, ws, nome);
       });
-      XLSX.writeFile(wb, "Relatorio Ecoviva - " + ultimoRelatorio.periodo.replace(/[\/\\:*?"<>|]/g, "-") + ".xlsx");
+      XLSX.writeFile(wb, "Relatorio scooter - " + ultimoRelatorio.periodo.replace(/[\/\\:*?"<>|]/g, "-") + ".xlsx");
     } catch (err) {
       alert(t("relatorioErro"));
     } finally {

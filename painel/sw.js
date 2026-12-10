@@ -1,4 +1,4 @@
-// Service worker do Painel Ecoviva (PWA instalavel). So cacheia o "shell"
+// Service worker do Painel scooter (PWA instalavel). So cacheia o "shell"
 // estatico da pagina (HTML/manifest/icones) - nunca os dados do Turso
 // (`/v2/pipeline`, outra origem), pra nunca arriscar mostrar um numero
 // desatualizado num painel que existe justamente pra mostrar dado ao vivo.
