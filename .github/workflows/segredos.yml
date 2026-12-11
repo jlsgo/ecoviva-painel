@@ -1,0 +1,30 @@
+name: Segredos
+
+# Padrão jlsgo/padrao-projeto (item 6 do CHECKLIST_MATURIDADE): gitleaks em todo PR e push na main.
+# Segurança da Informação (TSI/T4): nenhum token, senha ou chave entra no git.
+
+on:
+  pull_request:
+  push:
+    branches: [main]
+
+permissions:
+  contents: read
+  pull-requests: read   # num PR o gitleaks lista os commits pela API (sem isto: 403)
+
+concurrency:
+  group: segredos-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  gitleaks:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          fetch-depth: 0
+      - name: gitleaks (nenhum segredo no histórico)
+        uses: gitleaks/gitleaks-action@v3   # v3 = Node 24
+        env:
+          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}

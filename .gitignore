@@ -1,0 +1,6 @@
+
+# Segredos e config local (padrão jlsgo/padrao-projeto, item 2 do checklist)
+.env
+.env.*
+!.env.example
+.claude/settings.local.json
