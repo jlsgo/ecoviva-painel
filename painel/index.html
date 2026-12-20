@@ -269,7 +269,9 @@
      texto branco perdia contraste). */
   .gate button, .filtros button { border-radius: 4px; background: var(--verde-escuro); }
   .gate button:hover, .filtros button:hover { background: #174a2e; }
-  .atalhos-periodo { display: flex; gap: 6px; }
+  .atalhos-periodo { display: flex; flex-wrap: wrap; gap: 6px; align-items: center; }
+  .atalhos-periodo select { padding: 7px 10px; font-size: 0.78rem; font-weight: 600; min-width: 128px; }
+  .atalhos-periodo select.ativo { background: var(--verde-claro); border-color: var(--verde); color: var(--texto); }
   .filtros button.atalho {
     background: var(--cartao);
     color: var(--texto-suave);
@@ -402,26 +404,138 @@
   /* Faixa de controle: 4 numeros grandes no topo. Cor so na borda e no
      numero, com o mesmo significado do resto do painel (azul saiu, verde
      entrou, interno transferencia, aviso = o que cobrar). */
-  .faixa-controle { display: grid; grid-template-columns: repeat(auto-fit, minmax(210px, 1fr)); gap: 12px; margin: 4px 0 16px; }
-  .tile { background: var(--cartao); border: 1px solid var(--borda); border-top: 3px solid var(--tile-cor); border-radius: var(--raio); padding: 14px 16px 12px; }
+  .faixa-controle { display: grid; grid-template-columns: repeat(auto-fit, minmax(190px, 1fr)); gap: 12px; margin: 4px 0 16px; }
+  .tile { background: var(--cartao); border: 1px solid var(--borda); border-top: 3px solid var(--tile-cor); border-radius: var(--raio); padding: 14px 16px 12px; display: flex; flex-direction: column; }
   .tile-saida { --tile-cor: var(--azul); }
   .tile-entrada { --tile-cor: var(--verde); }
+  .tile-volume { --tile-cor: var(--texto); }
   .tile-interno { --tile-cor: var(--interno); }
   .tile-pendencias { --tile-cor: var(--borda); }
   .tile-pendencias.tile-tem-pendencia { --tile-cor: var(--aviso); background: var(--aviso-claro); }
-  .tile-rotulo { font-size: .8rem; font-weight: 600; text-transform: uppercase; letter-spacing: .04em; color: var(--texto-suave); }
-  .tile-valor { font-size: 2.6rem; font-weight: 700; line-height: 1.1; margin: 6px 0 2px; color: var(--tile-cor); font-variant-numeric: tabular-nums; letter-spacing: -0.02em; }
+  .tile-rotulo { font-size: .82rem; font-weight: 600; color: var(--texto-suave); display: flex; align-items: center; gap: 6px; }
+  .tile-valor { font-size: 2.35rem; font-weight: 700; line-height: 1.1; margin: 6px 0 2px; color: var(--tile-cor); font-variant-numeric: tabular-nums; letter-spacing: -0.02em; }
   .tile-pendencias .tile-valor { color: var(--texto-suave); }
   .tile-pendencias.tile-tem-pendencia .tile-valor { color: var(--aviso); }
-  .tile-sub { font-size: .85rem; color: var(--texto-suave); min-height: 1.3em; }
+  .tile-sub { font-size: .82rem; color: var(--texto-suave); min-height: 1.3em; }
   .tile-sub a { color: var(--aviso); font-weight: 600; }
+  .tile-detalhe { font-size: .78rem; color: var(--texto-suave); margin-top: 4px; font-variant-numeric: tabular-nums; }
+  .tile-detalhe strong { color: var(--texto); font-weight: 600; }
+  .tile-detalhe.aviso-interno { color: var(--interno-recebido); font-weight: 600; }
   .tile .kpi-armazens { margin-top: 8px; }
-  .linha-graficos { display: grid; grid-template-columns: repeat(auto-fit, minmax(380px, 1fr)); gap: 12px; margin-bottom: 16px; }
+  .resumo-humano {
+    margin: 10px 0 14px;
+    padding: 10px 14px;
+    background: var(--superficie-2);
+    border-left: 3px solid var(--verde);
+    border-radius: 0 4px 4px 0;
+    font-size: 0.92rem;
+    line-height: 1.5;
+    color: var(--texto);
+    font-variant-numeric: tabular-nums;
+  }
+  .resumo-humano strong { font-weight: 650; }
+  .barra-volume {
+    display: flex;
+    width: 100%;
+    height: 7px;
+    background: var(--bg);
+    border-radius: 2px;
+    overflow: hidden;
+    margin-top: 5px;
+    gap: 1px;
+  }
+  .barra-volume span { display: block; height: 100%; min-width: 2px; }
+  .barra-volume .seg-saida { background: var(--azul); }
+  .barra-volume .seg-entrada { background: var(--verde); }
+  .barra-volume .seg-transf { background: var(--interno); }
+  .col-volume { min-width: 140px; }
+  .col-volume-valor { font-weight: 700; color: var(--texto); }
+  .volume-sub { display: block; font-size: 0.72rem; font-weight: 500; color: var(--texto-suave); margin-top: 2px; white-space: nowrap; }
+  .col-saida-num { color: var(--azul); }
+  .col-entrada-num { color: var(--verde); }
+  button.link-armazem {
+    background: none;
+    border: none;
+    padding: 0;
+    font: inherit;
+    font-weight: 700;
+    color: var(--texto);
+    cursor: pointer;
+    text-align: left;
+  }
+  button.link-armazem:hover { color: var(--verde-escuro); text-decoration: underline; }
+  #cartao-balanco-armazens #bloco-destaques { margin-top: 16px; padding-top: 14px; border-top: 1px solid var(--borda); }
+  .legenda-volume { margin: 4px 0 10px; }
+  .legenda-cor.barra-transf { background: var(--interno); }
+  /* Uma coluna: lado a lado o Mes a mes ficava espremido e cortava a coluna
+     Volume total. Mes a mes vem primeiro (e o comparativo de volume). */
+  .linha-graficos { display: grid; grid-template-columns: minmax(0, 1fr); gap: 12px; margin-bottom: 16px; }
+  .linha-graficos > #bloco-evolucao { order: -1; }
+
+  .badge-desmontagem { color: var(--divergencia); }
+
+  /* Fechamento Executivo (CEO): selo de confiabilidade e matriz comparativa */
+  .ceo-selo {
+    border: 1px solid var(--borda);
+    border-left: 4px solid var(--verde);
+    border-radius: var(--raio);
+    padding: 14px 16px;
+    background: var(--superficie-2);
+    margin: 8px 0 18px;
+  }
+  .ceo-selo.aviso { border-left-color: var(--aviso); background: var(--aviso-claro); }
+  .ceo-selo.erro { border-left-color: var(--erro); background: var(--erro-claro); }
+  .ceo-selo-topo { display: flex; align-items: baseline; justify-content: space-between; gap: 12px; flex-wrap: wrap; margin-bottom: 10px; }
+  .ceo-selo-titulo { font-size: 0.95rem; font-weight: 700; color: var(--texto); }
+  .ceo-selo-status { font-size: 0.8rem; font-weight: 700; }
+  .ceo-selo.ok .ceo-selo-status { color: var(--verde); }
+  .ceo-selo.aviso .ceo-selo-status { color: var(--aviso); }
+  .ceo-selo.erro .ceo-selo-status { color: var(--erro); }
+  .ceo-checks { list-style: none; margin: 0; padding: 0; display: grid; grid-template-columns: repeat(auto-fit, minmax(220px, 1fr)); gap: 8px 14px; }
+  .ceo-check { display: flex; align-items: flex-start; gap: 8px; font-size: 0.82rem; color: var(--texto); }
+  .ceo-check-ponto { width: 8px; height: 8px; border-radius: 2px; margin-top: 5px; flex-shrink: 0; background: var(--verde); }
+  .ceo-check.aviso .ceo-check-ponto { background: var(--aviso); }
+  .ceo-check.erro .ceo-check-ponto { background: var(--erro); }
+  .ceo-check small { display: block; color: var(--texto-suave); font-size: 0.75rem; }
+  .ceo-sub-celula { display: block; font-size: 0.72rem; font-weight: 500; color: var(--texto-suave); margin-top: 2px; }
+  .ceo-kpi-lista { display: grid; grid-template-columns: 1fr auto; gap: 6px 14px; margin: 0; padding: 12px 14px; border: 1px solid var(--borda); border-radius: var(--raio); background: var(--superficie-2); font-size: 0.86rem; font-variant-numeric: tabular-nums; }
+  .ceo-kpi-lista dt { color: var(--texto-suave); }
+  .ceo-kpi-lista dd { margin: 0; font-weight: 650; text-align: right; color: var(--texto); }
+  .ceo-kpi-lista dd.positivo { color: var(--verde); }
+  .ceo-kpi-lista dd.alerta { color: var(--aviso); }
+  .ceo-kpi-lista dd.negativo { color: var(--erro); }
+  .ceo-print-cabecalho { display: none; }
+
+  /* Modo impressao / PDF para apresentacao mensal ao CEO */
+  @media print {
+    @page { size: A4 landscape; margin: 12mm; }
+    body { background: #fff !important; color: #111 !important; font-size: 11px; }
+    header { padding: 0 0 8px !important; border-bottom: 2px solid #222 !important; background: #fff !important; }
+    header .header-controles, header .badge-somente-leitura, .abas-fluxo, .cartao.filtros, .faixa-sync,
+    #bloco-por-dia, #cartao-atencao, #cartao-recife, #cartao-conferir, #cartao-pendentes,
+    #cartao-reparos-abertos, #cartao-assistencias-abertas, #cartao-chegadas, #cartao-movimentos,
+    .subabas, button, .info, .rodape-pagina, .kpi-armazens { display: none !important; }
+    main { max-width: none !important; padding: 8px 0 0 !important; }
+    .cartao { background: #fff !important; border: 1px solid #bbb !important; padding: 10px 12px !important; margin-bottom: 10px !important; break-inside: avoid; }
+    .faixa-controle { grid-template-columns: repeat(4, 1fr) !important; gap: 8px !important; }
+    #tile-pendencias { display: none !important; }
+    .tile { background: #fff !important; border: 1px solid #bbb !important; padding: 8px 10px !important; break-inside: avoid; }
+    .tile-valor { font-size: 1.5rem !important; }
+    .linha-graficos { display: block !important; }
+    [data-painel-subaba]:not([data-painel-subaba="ceo"]) { display: none !important; }
+    [data-painel-subaba="ceo"] { display: block !important; }
+    .ceo-print-cabecalho { display: block !important; margin-bottom: 8px; font-size: 0.85rem; color: #444; }
+    .ceo-selo, .resumo-humano, .ceo-kpi-lista { background: #f8f8f8 !important; }
+    table { font-size: 10px !important; }
+    .tabela-balanco th, .tabela-balanco td { padding: 4px 6px !important; }
+  }
   .linha-graficos > .cartao { margin: 0; min-width: 0; }
   #grafico-dias { overflow-x: auto; }
   .linha-graficos .cartao-cabecalho h3 { margin: 0; }
   @media (max-width: 600px) {
     .faixa-controle { grid-template-columns: 1fr 1fr; gap: 8px; }
+    /* numero impar de cartoes: o ultimo ocupa a linha toda em vez de meia tela vazia */
+    .faixa-controle > .tile:last-child:nth-child(odd) { grid-column: 1 / -1; }
     .tile { padding: 10px 12px; }
     .tile-valor { font-size: 2rem; }
     .linha-graficos { grid-template-columns: 1fr; }
@@ -696,7 +810,7 @@
   /* .tabela-balanco estiliza `tr:first-child th` como cabecalho - aqui a
      primeira linha do corpo e o mes atual, entao reafirma o estilo de linha. */
   .tabela-balanco.tabela-mes tbody th[scope="row"] {
-    width: 40%; font-size: 0.95rem; font-weight: 600; color: var(--texto); vertical-align: middle;
+    width: 24%; font-size: 0.92rem; font-weight: 600; color: var(--texto); vertical-align: middle;
     white-space: nowrap; border-bottom: 1px solid var(--linha);
   }
   .tabela-mes td .tile-delta { display: block; font-size: 0.75rem; }
@@ -716,6 +830,22 @@
   .faixa-secundaria strong { color: var(--texto); }
   .faixa-secundaria .texto-aviso strong, .faixa-secundaria .texto-erro strong { color: inherit; }
   .balanco-scroll { overflow-x: auto; }
+  /* Celular: cada linha do comparativo / mes a mes vira um bloco "rotulo | numero"
+     (mesmo padrao da tabela de movimentos), sem rolagem lateral escondendo colunas. */
+  @media (max-width: 720px) {
+    .tabela-cartoes, .tabela-cartoes tbody, .tabela-cartoes tr { display: block; width: 100%; }
+    .tabela-cartoes thead, .tabela-cartoes tr.linha-cabecalho { display: none; }
+    .tabela-cartoes tr { border: 1px solid var(--borda); border-radius: 6px; padding: 10px 12px; margin-bottom: 8px; background: var(--cartao); }
+    .tabela-cartoes tr.mes-atual { border-color: var(--verde); }
+    .tabela-cartoes th[scope="row"], .tabela-balanco.tabela-cartoes th[scope="row"] { display: block; width: auto; border: 0; padding: 0 0 6px; text-align: left; }
+    .tabela-balanco.tabela-cartoes td { display: flow-root; border: 0; padding: 5px 0; background: transparent; text-align: right; }
+    .tabela-balanco.tabela-cartoes td + td { border-top: 1px solid var(--linha); }
+    .tabela-cartoes td::before { content: attr(data-label); float: left; font-size: 0.8rem; font-weight: 500; color: var(--texto-suave); padding-top: 3px; }
+    .tabela-balanco.tabela-cartoes tbody tr.mes-atual > * { background: transparent; }
+    .tabela-cartoes .barra-volume { clear: both; }
+    .tabela-cartoes .col-volume { min-width: 0; }
+    .tabela-cartoes .linha-empresa td.col-interna { display: none; }
+  }
   .tabela-balanco { width: 100%; border-collapse: collapse; font-size: 0.95rem; font-variant-numeric: tabular-nums; table-layout: auto; }
   .tabela-balanco th, .tabela-balanco td { white-space: normal; padding: 10px 14px; border-bottom: 1px solid var(--linha); text-align: right; }
   #tabela-balanco td { font-size: 1.1rem; font-weight: 600; }
@@ -760,6 +890,7 @@
   .graficos-lado { display: grid; grid-template-columns: repeat(auto-fit, minmax(300px, 1fr)); gap: 0 32px; }
   .legenda { display: flex; flex-wrap: wrap; gap: 6px 16px; font-size: 0.78rem; color: var(--texto-suave); margin: -4px 0 10px; }
   .legenda-item { display: inline-flex; align-items: center; gap: 5px; }
+  .legenda-item.escondido, .legenda.escondido { display: none; }
   .legenda-cor { width: 10px; height: 10px; border-radius: 2px; display: inline-block; }
   .dia-linha { display: flex; align-items: center; gap: 10px; font-size: 0.8rem; margin-bottom: 8px; }
   .dia-linha .rotulo-barra { width: 84px; flex-shrink: 0; text-align: right; color: var(--texto-suave); font-variant-numeric: tabular-nums; }
@@ -855,7 +986,9 @@
     header > div:not(.header-controles) { flex: 1; min-width: 0; }
     header .icone-cabecalho { width: 32px; height: 32px; }
     .filtros-linha-principal > label { font-size: 0.75rem; }
-    .filtros-linha-principal .atalhos-periodo button, .filtros-linha-principal button { width: 100%; }
+    .filtros-linha-principal .atalhos-periodo button { flex: 1 1 auto; width: auto; }
+    .filtros-linha-principal .atalhos-periodo select { flex: 1 1 100%; width: 100%; }
+    .filtros-linha-principal > label:nth-child(n+5) button { width: 100%; }
     .filtros-linha-principal input[type="date"] { min-width: 0; width: 100%; }
     .tabela-balanco th, .tabela-balanco td { padding: 6px 8px; }
 
@@ -1039,7 +1172,10 @@
         <label>&nbsp;
           <div class="atalhos-periodo">
             <button type="button" class="atalho" data-periodo="hoje" data-i18n="atalhoHoje">Hoje</button>
-            <button type="button" class="atalho" data-periodo="mes" data-i18n="atalhoMesAtual">Mes atual</button>
+            <button type="button" class="atalho" data-periodo="7dias" data-i18n="atalho7Dias">7 dias</button>
+            <button type="button" class="atalho" data-periodo="mes" data-i18n="atalhoMesAtual">Mês atual</button>
+            <button type="button" class="atalho" data-periodo="mes_anterior" data-i18n="atalhoMesAnterior">Mês passado</button>
+            <select id="filtro-mes" aria-label="Escolher mês"></select>
           </div>
         </label>
         <label>&nbsp;
@@ -1087,11 +1223,42 @@
       <div id="status-armazens" class="status-armazens"></div>
     </div>
 
-    <!-- Painel de controle: os 4 numeros que respondem "como estamos" (saiu,
-         entrou, transferiu, o que cobrar), e logo abaixo o dia a dia e o mes a
-         mes. Os mesmos calculos de antes (calcularInsights / renderizarAtencao);
-         o detalhe por tipo/armazem/categoria fica no "Detalhar o periodo". -->
+    <p id="aviso-truncado" class="aviso-truncado escondido">
+      <svg class="icone-inline" aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3l10 18H2L12 3z"/><path d="M12 10v4"/><path d="M12 17h.01"/></svg>
+      <span id="aviso-truncado-texto" data-i18n="avisoTruncadoTexto">Este filtro tem mais movimentos do que o carregado - os números abaixo estão incompletos. Reduza o período ou refine o filtro pra ver o total real.</span>
+    </p>
+
+    <div class="ceo-print-cabecalho" id="ceo-print-cabecalho"></div>
+
+    <!-- Painel de controle: os numeros principais que respondem "como estamos" -->
     <section id="faixa-controle" class="faixa-controle" aria-live="polite"></section>
+
+    <!-- Comparativo por armazem + volume total + resumo humano: promovido pra
+         fora do <details> para responder de primeira "quanto entrou/saiu em
+         cada armazem e qual o volume total do periodo". -->
+    <section class="cartao" id="cartao-balanco-armazens">
+      <div class="cartao-cabecalho">
+        <span class="cabecalho-acoes">
+          <h3 data-i18n="comparativoArmazensTitulo">Comparativo por armazém e volume total</h3>
+          <span class="info" tabindex="0" data-i18n-title="comparativoArmazensNota">?</span>
+        </span>
+        <span class="cabecalho-acoes">
+          <span id="periodo-comparativo" class="periodo-resumo"></span>
+          <button type="button" id="botao-abrir-ceo" class="secundario" data-i18n="botaoAbrirCeo">Fechamento CEO</button>
+        </span>
+      </div>
+      <p id="resumo-humano" class="resumo-humano escondido"></p>
+      <div class="legenda legenda-volume" id="legenda-balanco">
+        <span class="legenda-item"><span class="legenda-cor barra-saida"></span><span data-i18n="legendaSaida">Saídas (empresa)</span></span>
+        <span class="legenda-item"><span class="legenda-cor barra-entrada"></span><span data-i18n="legendaEntrada">Entradas (empresa)</span></span>
+        <span class="legenda-item" id="legenda-balanco-transf"><span class="legenda-cor barra-transf"></span><span data-i18n="legendaTransf">Transferências internas</span></span>
+      </div>
+      <div id="tabela-balanco"></div>
+      <div class="grafico-bloco escondido" id="bloco-destaques">
+        <h4 data-i18n="destaquesTitulo">Destaques do período</h4>
+        <ul id="destaques" class="destaques"></ul>
+      </div>
+    </section>
 
     <div class="linha-graficos">
       <section class="cartao escondido" id="bloco-por-dia">
@@ -1109,9 +1276,14 @@
            atualizacao de 5 min). Nao depende do periodo escolhido acima. -->
       <section class="cartao" id="bloco-evolucao">
         <div class="cartao-cabecalho">
-          <span class="cabecalho-acoes"><h3 data-i18n="evolucaoTitulo">Mes a mes</h3>
+          <span class="cabecalho-acoes"><h3 data-i18n="evolucaoTitulo">Mês a mês</h3>
             <span class="info" tabindex="0" data-i18n-title="evolucaoNota">?</span></span>
           <button type="button" id="botao-evolucao" class="secundario" data-i18n="evolucaoBotao">Ver por categoria</button>
+        </div>
+        <div class="legenda legenda-volume">
+          <span class="legenda-item"><span class="legenda-cor barra-saida"></span><span data-i18n="legendaSaida">Saídas (empresa)</span></span>
+          <span class="legenda-item"><span class="legenda-cor barra-entrada"></span><span data-i18n="legendaEntrada">Entradas (empresa)</span></span>
+          <span class="legenda-item escondido" id="legenda-mes-transf"><span class="legenda-cor barra-transf"></span><span data-i18n="legendaTransf">Transferências internas</span></span>
         </div>
         <div id="mes-a-mes"></div>
         <div id="tabela-evolucao"></div>
@@ -1181,39 +1353,47 @@
           <span class="info" tabindex="0" data-i18n-title="cartaoInsightsSubtitulo">?</span></span>
         <span class="cabecalho-acoes">
           <span id="periodo-resumo" class="periodo-resumo"></span>
-          <button type="button" id="botao-relatorio" class="secundario" data-i18n="botaoRelatorio">Relatorio (XLSX)</button>
+          <button type="button" id="botao-imprimir-ceo" class="secundario" data-i18n="botaoImprimirCeo">Imprimir / PDF (CEO)</button>
+          <button type="button" id="botao-relatorio" class="secundario" data-i18n="botaoRelatorio">Relatório (XLSX)</button>
         </span>
       </div>
-      <p id="aviso-truncado" class="aviso-truncado escondido">
-        <svg class="icone-inline" aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3l10 18H2L12 3z"/><path d="M12 10v4"/><path d="M12 17h.01"/></svg>
-        <span data-i18n="avisoTruncadoTexto">Este filtro tem mais movimentos do que o carregado - os numeros abaixo estao incompletos. Reduza o periodo ou refine o filtro pra ver o total real.</span>
-      </p>
       <nav class="subabas" role="tablist">
-        <button type="button" class="subaba" data-subaba="geral" role="tab" data-i18n="subabaGeral">Visao geral</button>
+        <button type="button" class="subaba" data-subaba="geral" role="tab" data-i18n="subabaGeral">Visão geral</button>
+        <button type="button" class="subaba" data-subaba="ceo" role="tab" data-i18n="subabaCeo">Fechamento CEO</button>
         <button type="button" class="subaba" data-subaba="sac" role="tab" data-i18n="subabaSac">SAC e valores</button>
-        <button type="button" class="subaba" data-subaba="erros" role="tab" data-i18n="subabaErros">Erros e correcoes</button>
-        <button type="button" class="subaba" data-subaba="operacao" role="tab" data-i18n="subabaOperacao">Operacao</button>
+        <button type="button" class="subaba" data-subaba="erros" role="tab" data-i18n="subabaErros">Erros e correções</button>
+        <button type="button" class="subaba" data-subaba="operacao" role="tab" data-i18n="subabaOperacao">Operação</button>
       </nav>
+      <div data-painel-subaba="ceo">
+        <div id="ceo-selo"></div>
+        <div class="grafico-bloco">
+          <h4 data-i18n="ceoMatrizTitulo">Comparativo completo entre armazéns</h4>
+          <div id="ceo-matriz-armazens"></div>
+        </div>
+        <div class="graficos-lado">
+          <div class="grafico-bloco">
+            <h4 data-i18n="ceoTopModelosTitulo">Top 10 modelos expedidos</h4>
+            <div id="ceo-top-modelos"></div>
+          </div>
+          <div class="grafico-bloco">
+            <h4 data-i18n="ceoFinanceiroTitulo">Financeiro e pós-venda (SAC + Assistência)</h4>
+            <div id="ceo-financeiro"></div>
+            <h4 class="grade-fluxos-titulo" data-i18n="ceoLogisticaTitulo">Logística de cargas e paletes</h4>
+            <div id="ceo-logistica"></div>
+          </div>
+        </div>
+      </div>
       <div data-painel-subaba="geral">
       <div id="faixa-secundaria" class="faixa-secundaria"></div>
-      <!-- O mesmo periodo visto por tipo, por armazem e por categoria: util para
-           conferir, mas repete os numeros de cima - fica recolhido. -->
+      <!-- Detalhamento adicional por tipo de lancamento e categoria - os
+           totais e o balanco por armazem ja ficam visiveis no topo. -->
       <details class="mais-detalhes" id="detalhes-periodo">
-      <summary data-i18n="detalharPeriodo">Detalhar o periodo: por tipo, por armazem e por categoria</summary>
-      <div id="grade-kpis" class="grade-kpis"></div>
-      <div class="grafico-bloco escondido" id="bloco-destaques">
-        <h4 data-i18n="destaquesTitulo">Destaques do periodo</h4>
-        <ul id="destaques" class="destaques"></ul>
-      </div>
-      <h4 class="grade-fluxos-titulo" id="grade-fluxos-titulo" data-i18n="gradeFluxosTitulo">Por tipo de lancamento</h4>
+      <summary data-i18n="detalharPeriodo">Detalhar o período: por tipo de lançamento e por categoria</summary>
+      <h4 class="grade-fluxos-titulo" id="grade-fluxos-titulo" data-i18n="gradeFluxosTitulo">Por tipo de lançamento</h4>
       <div id="grade-fluxos" class="grade-fluxos"></div>
-      <div class="grafico-bloco">
-        <h4 data-i18n="balancoTitulo">Balanco por armazem (unidades)</h4>
-        <div id="tabela-balanco"></div>
-      </div>
       <div class="graficos-lado">
         <div class="grafico-bloco" id="bloco-categorias">
-          <h4 data-i18n="graficoCategoriasTitulo">O que saiu para fora, por categoria</h4>
+          <h4 data-i18n="graficoCategoriasTitulo">Saídas da empresa, por categoria</h4>
           <div id="grafico-categorias"></div>
         </div>
       </div>
@@ -1292,7 +1472,7 @@
       <div id="lista-chegadas" class="lista-pendentes"><p data-i18n="nenhuma">Nenhuma.</p></div>
     </div>
 
-    <div class="cartao">
+    <div class="cartao" id="cartao-movimentos">
       <div class="cartao-cabecalho">
         <h3 data-i18n="cartaoMovimentosTitulo">Movimentos recentes</h3>
         <button type="button" id="botao-exportar-csv" class="secundario" data-i18n="botaoExportarCsv">Exportar CSV</button>
@@ -1448,7 +1628,10 @@
       filtroDeLabel: "De",
       filtroAteLabel: "Até",
       atalhoHoje: "Hoje",
+      atalho7Dias: "7 dias",
       atalhoMesAtual: "Mês atual",
+      atalhoMesAnterior: "Mês passado",
+      escolherMes: "Escolher mês...",
       filtroResponsavelLabel: "Responsável",
       filtroTipoLabel: "Tipo",
       tipoEntrada: "Entrada",
@@ -1461,7 +1644,73 @@
       botaoAtualizar: "Atualizar agora",
       botaoExportarCsv: "Exportar CSV",
       cartaoSyncSubtitulo: "Quando cada armazém mandou dado pela última vez - se um ficar muito tempo sem sincronizar, o que aparece dele aqui pode estar desatualizado.",
-      avisoTruncadoTexto: "Este filtro tem mais movimentos do que o carregado - os números abaixo estão incompletos. Reduza o período ou refine o filtro pra ver o total real.",
+      avisoTruncadoTexto: "Este filtro tem mais movimentos do que o carregado (limite de 2.000) - os números abaixo estão incompletos. Reduza o período ou filtre por armazém antes de apresentar.",
+      avisoComparacaoTruncada: "O período anterior também excedeu 2.000 lançamentos - as variações % (vs. período anterior) podem estar incompletas.",
+      botaoAbrirCeo: "Fechamento CEO",
+      botaoImprimirCeo: "Imprimir / PDF (CEO)",
+      subabaCeo: "Fechamento CEO",
+      ceoPrintCabecalho: "Fechamento Executivo — Período: {periodo} · Gerado em {data}",
+      ceoSeloTitulo: "Confiabilidade dos dados do período (auditoria pré-apresentação)",
+      ceoSeloOk: "Pronto para apresentação",
+      ceoSeloAviso: "Atenção: verificar pendências",
+      ceoSeloErro: "Revisar antes de apresentar",
+      ceoCheckCompletude: "Completude da consulta",
+      ceoCheckCompletudeOk: "Todos os lançamentos do filtro carregados ({n})",
+      ceoCheckCompletudeErro: "Truncado em 2.000 lançamentos — filtre por armazém ou reduza o período",
+      ceoCheckCompletudeCompAviso: "Período atual completo ({n}), mas comparação anterior truncada",
+      ceoCheckFechamentos: "Fechamentos diários",
+      ceoCheckFechamentosOk: "{fechados} de {total} dias-fluxo fechados ({pct}%)",
+      ceoCheckFechamentosPendente: "{abertos} dia(s)-fluxo sem fechamento ({pct}% fechados)",
+      ceoCheckFechamentosIndisp: "Verificação de fechamentos indisponível",
+      ceoCheckTransf: "Transferências e divergências",
+      ceoCheckTransfOk: "Sem pendências críticas ou recusas abertas",
+      ceoCheckTransfAviso: "{pendentes} em trânsito · {recusas} recusa(s) sem estorno · {div} divergência(s)",
+      ceoCheckConferir: "Pontos para conferir",
+      ceoCheckConferirOk: "Nenhum alerta de conferência no período",
+      ceoCheckConferirAviso: "{n} alerta(s) (duplicidade, categoria ou divergência)",
+      ceoCheckSync: "Sincronização dos armazéns",
+      ceoCheckSyncOk: "Todos os PCs sincronizados",
+      ceoCheckSyncAviso: "{n} armazém(ns) com atraso de sincronização ou versão antiga",
+      ceoMatrizTitulo: "Comparativo completo entre armazéns",
+      ceoColParticipacao: "Part. saídas",
+      ceoColPedidos: "Pedidos",
+      ceoColMediaPedido: "Un./pedido",
+      ceoColMontagem: "Caixa / Mont.",
+      ceoColTaxaEstorno: "Estornos",
+      ceoColSemFechamento: "Dias abertos",
+      ceoTopModelosTitulo: "Top 10 modelos expedidos",
+      ceoColModelo: "Modelo / Descrição",
+      ceoColCategoria: "Categoria",
+      ceoColQtd: "Unidades",
+      ceoColShare: "% saídas",
+      ceoFinanceiroTitulo: "Financeiro e pós-venda (SAC + Assistência)",
+      ceoFinVendasBrutas: "Vendas SAC (saídas)",
+      ceoFinDevolucoes: "Devoluções SAC (entradas)",
+      ceoFinVendasLiquidas: "Vendas líquidas SAC",
+      ceoFinGarantias: "Garantias SAC",
+      ceoFinGarantiasSemValor: "Garantias sem valor informado",
+      ceoFinSaldoSac: "SAC (vendas líquidas − garantias)",
+      ceoFinAssistenciaPago: "Assistência Técnica (reparos pagos)",
+      ceoFinAssistenciaDesfechos: "Assistência — desfechos (rep. / sem rep. / troca)",
+      ceoFinDesmontagens: "Veículos em desmontagem (interno)",
+      ceoLogisticaTitulo: "Logística de cargas e paletes",
+      ceoLogContainers: "Containers descarregados",
+      ceoLogUnidadesContainer: "Unidades recebidas em containers",
+      ceoLogPaletes: "Paletes expedidos",
+      ceoLogRecifeTransito: "Em trânsito SC → RECIFE agora",
+      situacaoDesmontagemBadge: "Desmontagem",
+      modalCampoMotivo: "Motivo",
+      modalCampoValor: "Valor",
+      modalCampoEtapa: "Etapa",
+      modalCampoResultado: "Resultado",
+      fluxoAssistenciaSaida: "Devolvido / enviado ao técnico",
+      fluxoAssistenciaPago: "Receita (reparo pago)",
+      fluxoAssistenciaAberto: "Chamados em aberto agora",
+      fluxoAssistenciaDesfecho: "Reparado / sem reparo / trocado",
+      sacDevolucoes: "Devoluções",
+      secDevolucoesSac: "Devoluções SAC",
+      secAssistenciaPago: "Assistência paga",
+      secDesmontagens: "Desmontagens",
       cartaoPendentesTitulo: "Transferências pendentes de confirmação",
       cartaoReparosAbertosTitulo: "Reparos externos em aberto",
       cartaoReparosAbertosSubtitulo: "Peças que saíram pro técnico externo e ainda não voltaram.",
@@ -1503,68 +1752,87 @@
       rodapePagina: "Este painel espelha os dados do app oficial dos armazéns em tempo quase real - não e a fonte oficial nem o lugar pra conferir a integridade de um lançamento específico (cada lançamento tem um hash de auditoria encadeado que fica no app, não reproduzido aqui).",
       statusCarregando: "Carregando...",
       nuncaSincronizou: "nunca sincronizou",
-      versaoAntiga: "versao antiga - instalar a {versao}",
-      versaoAntes72: "versao anterior a 7.2",
-      atencaoVersoes: "{n} PC(s) sem a versao mais nova ({versao})",
+      versaoAntiga: "versão antiga - instalar a {versao}",
+      versaoAntes72: "versão anterior a 7.2",
+      atencaoVersoes: "{n} PC(s) sem a versão mais nova ({versao})",
       recifeTitulo: "SC → RECIFE",
-      recifeEmTransito: "{n} em transito",
-      recifeEmTransitoRotulo: "Em transito (aguardando o RECIFE confirmar)",
-      recifeRecebidoPeriodo: "Recebido no RECIFE no periodo",
-      recifeSaiuPeriodo: "Saiu do RECIFE para clientes no periodo",
-      recifeNadaEmTransito: "Nada em transito para o RECIFE.",
+      recifeEmTransito: "{n} em trânsito",
+      recifeEmTransitoRotulo: "Em trânsito (aguardando o RECIFE confirmar)",
+      recifeRecebidoPeriodo: "Recebido no RECIFE no período",
+      recifeSaiuPeriodo: "Saiu do RECIFE para clientes no período",
+      recifeNadaEmTransito: "Nada em trânsito para o RECIFE.",
       recifeDias: "{n} dia(s) de viagem",
       recifePedido: "pedido",
-      recifeTotalEmTransito: "Em transito",
+      recifeTotalEmTransito: "Em trânsito",
       recifeUnidades: "unidades",
       conferirTitulo: "Pontos para conferir",
-      conferirSubtitulo: "Os mesmos avisos da folha do fechamento: pedido lancado 2 vezes, quantidade recebida diferente, modelo em categorias diferentes, insumo na aba Armazem.",
-      atencaoConferir: "{n} ponto(s) para conferir nos lancamentos do periodo",
+      conferirSubtitulo: "Os mesmos avisos da folha do fechamento: pedido lançado 2 vezes, quantidade recebida diferente, modelo em categorias diferentes, insumo na aba Armazém.",
+      atencaoConferir: "{n} ponto(s) para conferir nos lançamentos do período",
       atencaoConferirDetalhe: "Pedido repetido, quantidade divergente ou categoria trocada - ver Pontos para conferir.",
-      conferirPedidoRepetido: "Pedido {pedido} {acao} {n} vezes ({horas}, {un} un. no total) - confira se nao e a mesma remessa lancada duas vezes.",
+      conferirPedidoRepetido: "Pedido {pedido} {acao} {n} vezes ({horas}, {un} un. no total) - confira se não é a mesma remessa lançada duas vezes.",
       conferirEnviadoPara: "enviado para {armazem}",
       conferirRecebidoDe: "recebido do {armazem}",
-      conferirCategoria: "{modelo} esta como {outras}, mas no resto do dia e {maisUsada} ({n} lanc.) - confira a categoria.",
-      conferirComo: "{categoria} as {horas}",
-      conferirDivergente: "{hora}: recebido {detalhe} enviado(s) do {origem} - a diferenca precisa estar explicada.",
-      conferirInsumo: "{hora}: {n} itens \"outro\" na aba Armazem - se for embalagem/insumo, o lugar e a aba Montagem.",
+      conferirCategoria: "{modelo} está como {outras}, mas no resto do dia é {maisUsada} ({n} lanç.) - confira a categoria.",
+      conferirComo: "{categoria} às {horas}",
+      conferirDivergente: "{hora}: recebido {detalhe} enviado(s) do {origem} - a diferença precisa estar explicada.",
+      conferirInsumo: "{hora}: {n} itens \"outro\" na aba Armazém - se for embalagem/insumo, o lugar é a aba Montagem.",
       tempoAgoraMesmo: "agora mesmo",
       badgePendente: "pendente",
       semDadosPeriodo: "Sem dados no período.",
       situacaoEstornoBadge: "Estorno",
-      situacaoBaixaBadge: "Baixa",
+      situacaoBaixaBadge: "Saída",
       situacaoEntradaBadge: "Entrada",
       situacaoRecusadoBadge: "Recusado",
       divergenciaBadge: "divergência",
-      detalharPeriodo: "Detalhar o período: por tipo, por armazém e por categoria",
-      faixaSaiuTodos: "Saiu da empresa",
-      faixaPendencias: "Para cobrar",
-      faixaPendenciasSub: "precisam de ação · ver abaixo",
+      detalharPeriodo: "Detalhar o período: por tipo de lançamento e por categoria",
+      faixaSaiuTodos: "Saídas (empresa)",
+      faixaVolumeTotal: "Volume total",
+      faixaVolumeNota: "Entradas externas + Saídas externas (unidades líquidas, descontando estornos). Transferências entre armazéns não são somadas duas vezes no total da empresa.",
+      faixaVolumeSub: "{saidas} saídas · {entradas} entradas",
+      faixaVolumeComTransf: "Com transferências: {n} un.",
+      faixaRecebidoInterno: "+ {n} un. recebidas de outros armazéns",
+      faixaPendencias: "Precisa de atenção",
+      faixaPendenciasSub: "pendências · ver lista",
       faixaPendenciasOk: "nada atrasado agora",
+      comparativoArmazensTitulo: "Comparativo por armazém e volume total",
+      comparativoArmazensNota: "Na linha de cada armazém, Volume total soma entradas, saídas e transferências daquele armazém. Na linha Empresa, soma apenas entradas + saídas externas (transferências entre armazéns são internas e não duplicam o volume).",
+      resumoHumanoEmpresa: "No período, a empresa movimentou {volume} externas ({saidas} em saídas e {entradas} em entradas){transf}{lider}.",
+      resumoHumanoEmpresaTransf: ", além de {n} transferidas entre armazéns",
+      resumoHumanoLider: ". {armazem} concentrou {pct}% das saídas",
+      resumoHumanoArmazem: "No período, {armazem} teve {saidas} em saídas externas, {entradas} em entradas externas{transf} — volume total movimentado de {volume}.",
+      resumoHumanoArmazemTransf: " e {transf} em transferências internas ({rec} recebidas, {env} enviadas)",
+      resumoHumanoSemDados: "Nenhum movimento neste período. Escolha outro período ou armazém nos filtros acima.",
+      legendaTransf: "Transferências internas",
+      balancoVolume: "Volume total",
+      balancoExternoRotulo: "externo",
+      balancoResumoLinha: "{ext} ext. · {transf} transf.",
       cartaoInsightsTitulo: "Resumo do período",
-      cartaoInsightsSubtitulo: "Em unidades, já descontando estornos. Transferência entre armazéns e movimento interno: aparece só no bloco dela, nunca como entrada ou saída da empresa.",
+      cartaoInsightsSubtitulo: "Em unidades líquidas, já descontando estornos. Transferência entre armazéns é movimento interno: aparece só no bloco dela e na movimentação do armazém, nunca duplicando entrada ou saída da empresa.",
       faixaSyncRotulo: "Última sincronização",
       periodoTudo: "todo o período",
-      kpiSaidaTodos: "Saiu da empresa (todos os fluxos)",
-      kpiSaidaArmazem: "Expedido p/ cliente ou transportadora",
-      kpiSaidaMontagem: "Peças que saíram da empresa",
-      kpiSaidaSac: "Saiu do SAC",
+      kpiSaidaTodos: "Saídas (empresa)",
+      kpiSaidaArmazem: "Saídas p/ cliente ou transportadora",
+      kpiSaidaMontagem: "Saídas (Montagem)",
+      kpiSaidaSac: "Saídas (SAC)",
       kpiSaidaReparo: "Enviado ao técnico",
-      kpiSaidaNota: "Não conta envio entre armazéns.",
+      kpiSaidaNota: "Unidades líquidas que saíram da empresa. Não conta envio entre armazéns.",
       kpiPedidos: "Pedidos expedidos",
       kpiPedidosNota: "Números de pedido distintos que saíram na aba Armazém.",
-      kpiEntrada: "Entrou na empresa",
+      kpiEntrada: "Entradas (empresa)",
       kpiEntradaReparo: "Voltou do técnico",
-      kpiEntradaNota: "Não conta recebimento de transferência.",
-      kpiTransferencias: "Transferências entre armazéns",
+      kpiEntradaNota: "Unidades líquidas que entraram de fora na empresa. Não conta recebimento de transferência.",
+      kpiTransferencias: "Transferências internas",
       kpiTransferenciasUnidade: "un. enviadas",
       kpiTransferenciasRecebidas: "recebidas",
-      kpiTransferenciasTransito: "envios aguardando confirmação",
+      kpiTransferenciasTransito: "aguardando confirmação de recebimento",
+      kpiTransferenciasEnviadas: "enviadas",
       kpiTransferenciasNota: "Movimento interno - não soma nas entradas nem nas saídas.",
       unidadeSingular: "unidade",
       unidadePlural: "unidades",
       deltaTitulo: "Período anterior de mesmo tamanho:",
       semBase: "sem base",
       deltaVsAnterior: "vs. período anterior",
+      deltaAntesZero: "novo · 0 no período anterior",
       destaquesTitulo: "Destaques do período",
       destPicoSaida: "Dia com mais saída",
       destMediaDia: "média de {n} por dia com movimento",
@@ -1591,17 +1859,17 @@
       secVendasSac: "Vendas SAC",
       secGarantiasSac: "Garantias SAC",
       balancoTitulo: "Balanço por armazém (unidades)",
-      balancoEntrada: "Entrou na empresa",
-      balancoRecebido: "Recebido do outro armazém",
-      balancoEnviado: "Enviado ao outro armazém",
-      balancoSaida: "Saiu da empresa",
-      balancoEmpresa: "Empresa",
+      balancoEntrada: "Entradas",
+      balancoRecebido: "Recebido (transf.)",
+      balancoEnviado: "Enviado (transf.)",
+      balancoSaida: "Saídas",
+      balancoEmpresa: "Empresa (total)",
       balancoInterno: "interno",
       balancoInternoTitulo: "Transferência entre armazéns não entra no total da empresa - o que sai de um entra no outro.",
       graficoDiasTitulo: "Por dia",
-      legendaSaida: "Saiu da empresa",
-      legendaEntrada: "Entrou na empresa",
-      graficoCategoriasTitulo: "O que saiu da empresa, por categoria",
+      legendaSaida: "Saídas (empresa)",
+      legendaEntrada: "Entradas (empresa)",
+      graficoCategoriasTitulo: "Saídas da empresa, por categoria",
       botaoRelatorio: "Relatório (XLSX)",
       sacCortesias: "Cortesias (un.)",
       semFechamentoTitulo: "Dias sem fechamento",
@@ -1628,7 +1896,7 @@
       gargaloRetornos: "Voltaram no período",
       gargaloMediaDias: "Tempo médio no técnico",
       gargaloAbertos: "Em aberto agora",
-      gargaloParados: "Parados há mais de 7 dias",
+      gargaloParados: "Parados há mais de 15 dias",
       gargaloSemReparo: "Nenhum reparo externo no período.",
       unidadeMin: "min",
       unidadeHora: "h",
@@ -1663,10 +1931,12 @@
       noPrazoReparos: "{n} peça(s) no técnico externo",
       atencaoNadaPendente: "Nada precisa de atenção agora.",
       evolucaoCarregando: "Calculando...",
-      evolucaoNota: "Unidades que saíram da empresa e que entraram na empresa em cada mês (últimos 12), já descontando estornos. Transferência entre armazéns não entra. Não depende do período escolhido acima; respeita o armazém e a aba. O mês atual e comparado com os mesmos dias do mês anterior.",
+      evolucaoNota: "Saídas, entradas externas e volume total em cada mês (últimos 12), já descontando estornos. Na visão Todos (empresa), transferências internas não somam no volume total; ao filtrar um armazém específico, também mostra as transferências daquele armazém. Não depende do período escolhido acima; respeita o armazém e a aba.",
       evolucaoMes: "Mês",
-      evolucaoSaiu: "saiu",
-      evolucaoEntrou: "entrou",
+      evolucaoSaiu: "saídas",
+      evolucaoEntrou: "entradas",
+      evolucaoTransf: "Transf.",
+      evolucaoVolume: "Volume total",
       evolucaoTotal: "Total",
       evolucaoVazio: "Sem movimento nesses meses.",
       subabaSac: "SAC e valores",
@@ -1742,14 +2012,14 @@
       causaJaEnviado: "Pedido já enviado / de outro dia",
       causaItem: "Item, categoria ou motivo",
       causaOutros: "Outros",
-      situacaoBaixa: "Baixa (saída para fora)",
+      situacaoBaixa: "Saída (para fora)",
       situacaoEntrada: "Entrada (de fora)",
       situacaoTransfEnviada: "Transferência enviada",
       situacaoTransfRecebida: "Transferência recebida",
-      situacaoTransfEnviadaBadge: "Transf.",
-      situacaoTransfEnviadaTitulo: "Envio pro outro armazém - movimento interno, não e saída da empresa",
-      situacaoTransfRecebidaBadge: "Receb.",
-      situacaoTransfRecebidaTitulo: "Recebimento de transferência do outro armazém - movimento interno, não e entrada na empresa",
+      situacaoTransfEnviadaBadge: "Transf. enviada",
+      situacaoTransfEnviadaTitulo: "Envio para outro armazém - movimento interno, não é saída da empresa",
+      situacaoTransfRecebidaBadge: "Transf. recebida",
+      situacaoTransfRecebidaTitulo: "Recebimento de outro armazém - movimento interno, não é entrada externa da empresa",
       modalTituloDetalhe: "Detalhes do movimento",
       modalCampoObservacoes: "Observacoes",
       modalRelacionadoOriginal: "Lançamento original (antes do estorno)",
@@ -1783,7 +2053,10 @@
       filtroDeLabel: "从",
       filtroAteLabel: "至",
       atalhoHoje: "今天",
+      atalho7Dias: "近7天",
       atalhoMesAtual: "本月",
+      atalhoMesAnterior: "上月",
+      escolherMes: "选择月份...",
       filtroResponsavelLabel: "负责人",
       filtroTipoLabel: "类型",
       tipoEntrada: "入库",
@@ -1796,7 +2069,73 @@
       botaoAtualizar: "立即刷新",
       botaoExportarCsv: "导出CSV",
       cartaoSyncSubtitulo: "每个仓库最后一次发送数据的时间 - 如果某个仓库长时间未同步，这里显示的数据可能已过时。",
-      avisoTruncadoTexto: "此筛选条件下的记录数超过已加载的数量 - 以下数字不完整。请缩小时间范围或调整筛选条件以查看真实总数。",
+      avisoTruncadoTexto: "此筛选条件下的记录数超过已加载的数量（上限 2,000）- 以下数字不完整。请缩小时间范围或按仓库筛选后再汇报。",
+      avisoComparacaoTruncada: "上一对比周期也超过 2,000 条记录 - 环比百分比可能不完整。",
+      botaoAbrirCeo: "CEO 月度总结",
+      botaoImprimirCeo: "打印 / 导出 PDF (CEO)",
+      subabaCeo: "CEO 月度总结",
+      ceoPrintCabecalho: "CEO 月度执行报告 — 期间：{periodo} · 生成于 {data}",
+      ceoSeloTitulo: "数据可靠性核查（汇报前审计）",
+      ceoSeloOk: "可直接汇报",
+      ceoSeloAviso: "注意：请核对未结项",
+      ceoSeloErro: "汇报前需复核",
+      ceoCheckCompletude: "查询完整性",
+      ceoCheckCompletudeOk: "已加载全部记录（{n} 条）",
+      ceoCheckCompletudeErro: "在 2,000 条处截断 — 请按仓库筛选或缩短期间",
+      ceoCheckCompletudeCompAviso: "本期完整（{n} 条），但上一对比周期被截断",
+      ceoCheckFechamentos: "每日日结状态",
+      ceoCheckFechamentosOk: "{fechados}/{total} 个日结已完成（{pct}%）",
+      ceoCheckFechamentosPendente: "{abertos} 个日结未完成（完成率 {pct}%）",
+      ceoCheckFechamentosIndisp: "日结状态不可用",
+      ceoCheckTransf: "调拨与差异",
+      ceoCheckTransfOk: "无逾期调拨或未处理拒收",
+      ceoCheckTransfAviso: "{pendentes} 在途 · {recusas} 拒收未冲销 · {div} 数量差异",
+      ceoCheckConferir: "核对提醒",
+      ceoCheckConferirOk: "本期无核对异常",
+      ceoCheckConferirAviso: "{n} 处需核对（重复、类别或差异）",
+      ceoCheckSync: "仓库同步状态",
+      ceoCheckSyncOk: "所有电脑同步正常",
+      ceoCheckSyncAviso: "{n} 个仓库同步延迟或版本落后",
+      ceoMatrizTitulo: "各仓库完整对比矩阵",
+      ceoColParticipacao: "出库占比",
+      ceoColPedidos: "订单数",
+      ceoColMediaPedido: "件/单",
+      ceoColMontagem: "装箱 / 组装",
+      ceoColTaxaEstorno: "冲销率",
+      ceoColSemFechamento: "未日结",
+      ceoTopModelosTitulo: "出库 Top 10 型号",
+      ceoColModelo: "型号 / 描述",
+      ceoColCategoria: "类别",
+      ceoColQtd: "件数",
+      ceoColShare: "出库占比",
+      ceoFinanceiroTitulo: "财务与售后汇总（客服 + 技术支持）",
+      ceoFinVendasBrutas: "客服销售（出库）",
+      ceoFinDevolucoes: "客服退货（入库）",
+      ceoFinVendasLiquidas: "客服净销售",
+      ceoFinGarantias: "客服保修金额",
+      ceoFinGarantiasSemValor: "无金额保修笔数",
+      ceoFinSaldoSac: "客服（净销售 − 保修）",
+      ceoFinAssistenciaPago: "技术支持（付费维修收入）",
+      ceoFinAssistenciaDesfechos: "技术支持结果（修好 / 未修 / 换新）",
+      ceoFinDesmontagens: "拆解车辆（内部）",
+      ceoLogisticaTitulo: "集装箱与托盘物流",
+      ceoLogContainers: "卸货集装箱数",
+      ceoLogUnidadesContainer: "集装箱卸货件数",
+      ceoLogPaletes: "发出托盘数",
+      ceoLogRecifeTransito: "当前 SC → RECIFE 在途",
+      situacaoDesmontagemBadge: "拆解",
+      modalCampoMotivo: "原因",
+      modalCampoValor: "金额",
+      modalCampoEtapa: "阶段",
+      modalCampoResultado: "结果",
+      fluxoAssistenciaSaida: "退还 / 送修",
+      fluxoAssistenciaPago: "付费维修收入",
+      fluxoAssistenciaAberto: "当前未结工单",
+      fluxoAssistenciaDesfecho: "修好 / 未修 / 换新",
+      sacDevolucoes: "退货",
+      secDevolucoesSac: "客服退货",
+      secAssistenciaPago: "付费维修",
+      secDesmontagens: "拆解",
       cartaoPendentesTitulo: "待确认的转运",
       cartaoReparosAbertosTitulo: "在外维修中的物品",
       cartaoReparosAbertosSubtitulo: "已送往外部技术人员、尚未返回的物品。",
@@ -1870,11 +2209,28 @@
       situacaoEntradaBadge: "入库",
       situacaoRecusadoBadge: "拒收",
       divergenciaBadge: "差异",
-      detalharPeriodo: "本期明细：按类型、仓库和类别",
+      detalharPeriodo: "本期明细：按类型和类别",
       faixaSaiuTodos: "对外出库",
-      faixaPendencias: "待跟进",
+      faixaVolumeTotal: "总货量",
+      faixaVolumeNota: "外部入库 + 对外出库（净件数，已扣除冲销）。仓库间调拨不重复计入公司总货量。",
+      faixaVolumeSub: "{saidas} 出库 · {entradas} 入库",
+      faixaVolumeComTransf: "含调拨：{n} 件",
+      faixaRecebidoInterno: "+ {n} 件收自其他仓库",
+      faixaPendencias: "需要关注",
       faixaPendenciasSub: "需要处理 · 见下方",
       faixaPendenciasOk: "目前没有逾期事项",
+      comparativoArmazensTitulo: "各仓库对比与总货量",
+      comparativoArmazensNota: "各仓库行的总货量包含该仓库的入库、出库与调拨；公司合计行仅汇总外部入库 + 对外出库（不含内部调拨重复计数）。",
+      resumoHumanoEmpresa: "本期公司外部总货量 {volume}（出库 {saidas}，入库 {entradas}）{transf}{lider}。",
+      resumoHumanoEmpresaTransf: "，另有 {n} 在仓库间调拨",
+      resumoHumanoLider: "。{armazem} 占出库的 {pct}%",
+      resumoHumanoArmazem: "本期 {armazem} 对外出库 {saidas}、外部入库 {entradas}{transf} — 总流转量 {volume}。",
+      resumoHumanoArmazemTransf: "，内部调拨 {transf}（收 {rec}，发 {env}）",
+      resumoHumanoSemDados: "当前筛选条件下没有有效记录。",
+      legendaTransf: "内部调拨",
+      balancoVolume: "总货量",
+      balancoExternoRotulo: "外部",
+      balancoResumoLinha: "外 {ext} · 调 {transf}",
       cartaoInsightsTitulo: "期间汇总",
       cartaoInsightsSubtitulo: "单位：件，已扣除冲销。仓库之间的调拨属于内部移动，只显示在调拨栏，不计为公司的入库或出库。",
       faixaSyncRotulo: "最近同步",
@@ -1893,13 +2249,15 @@
       kpiTransferencias: "仓库间调拨",
       kpiTransferenciasUnidade: "件已发出",
       kpiTransferenciasRecebidas: "已收到",
-      kpiTransferenciasTransito: "待确认",
+      kpiTransferenciasTransito: "待确认收货",
+      kpiTransferenciasEnviadas: "已发出",
       kpiTransferenciasNota: "内部移动 - 不计入入库或出库。",
       unidadeSingular: "件",
       unidadePlural: "件",
       deltaTitulo: "上一个同长度周期：",
       semBase: "无对比基准",
       deltaVsAnterior: "较上一周期",
+      deltaAntesZero: "新增 · 上期为 0",
       destaquesTitulo: "本期要点",
       destPicoSaida: "出库最多的一天",
       destMediaDia: "有业务的日均 {n}",
@@ -1963,7 +2321,7 @@
       gargaloRetornos: "本期返回",
       gargaloMediaDias: "平均维修时长",
       gargaloAbertos: "当前未结",
-      gargaloParados: "超过7天未返回",
+      gargaloParados: "超过15天未返回",
       gargaloSemReparo: "该时段没有外部维修。",
       unidadeMin: "分",
       unidadeHora: "时",
@@ -1998,10 +2356,12 @@
       noPrazoReparos: "{n} 件在外部技师处",
       atencaoNadaPendente: "目前没有需要关注的事项。",
       evolucaoCarregando: "计算中...",
-      evolucaoNota: "每月对外出库和外部入库数量（最近12个月，已扣除冲销）。仓库之间的调拨不计入。不受上方日期影响；按仓库和标签筛选。本月与上月相同天数对比。",
+      evolucaoNota: "每月对外出库、外部入库和总货量（最近12个月，已扣除冲销）。全部仓库视图下内部调拨不计入总货量；筛选单个仓库时会同时显示该仓库的调拨量。",
       evolucaoMes: "月份",
       evolucaoSaiu: "出库",
       evolucaoEntrou: "入库",
+      evolucaoTransf: "调拨",
+      evolucaoVolume: "总货量",
       evolucaoTotal: "合计",
       evolucaoVazio: "这些月份没有数据。",
       subabaSac: "客服与金额",
@@ -2159,6 +2519,8 @@
     // ja tinha sido buscado - so dispara consulta nova se ainda nao tinha
     // carregado nada (elConteudo escondido, usuario ainda no gate).
     if (elConteudo && !elConteudo.classList.contains("escondido")) {
+      popularSeletorMes();
+      atualizarEstadoAtalhos(lerFiltrosDaTela());
       renderizarOpcoesResponsavel(ultimosNomesResponsavelCache);
       renderizarStatusArmazens(ultimaSincPorArmazemCache);
       renderizarPendentes(ultimosPendentesCache);
@@ -2496,7 +2858,8 @@
     } else if (filtros.situacao === "transf_recebida") {
       condicoes.push(
         "tipo = 'entrada' AND estornado_de IS NULL AND recebido_de_armazem_codigo IS NOT NULL " +
-        "AND NOT (motivo = 'recusado')"
+        // COALESCE: motivo e NULL no recebimento normal, e NOT(NULL = ...) e NULL.
+        "AND COALESCE(motivo, '') <> 'recusado'"
       );
     } else if (filtros.situacao === "recusado") {
       condicoes.push("motivo = 'recusado' AND recebido_de_armazem_codigo IS NOT NULL AND estornado_de IS NULL");
@@ -2519,34 +2882,41 @@
   // por estorno).
   async function buscarReferenciasEstorno(faltando) {
     if (!faltando.length) return {};
-    var condicoes = [];
-    var args = [];
-    faltando.forEach(function (f) {
-      condicoes.push("(armazem_codigo = ? AND id_origem = ?)");
-      args.push(f.armazemCodigo, f.idOrigem);
-    });
-    // tipo/destino/recebido_de/motivo: o estorno nao copia o destino nem o
-    // `recebido_de_*` do original (`domain::movimentos::estornar_movimento`),
-    // entao so olhando o original da pra saber se ele desconta uma saida pra
-    // fora ou uma transferencia (ver `classificarMovimento`).
-    var sql = "SELECT armazem_codigo, id_origem, numero_pedido, data, hora, tipo, " +
-      "armazem_destino_codigo, recebido_de_armazem_codigo, motivo, valor_centavos FROM movimentos_consolidados WHERE " +
-      condicoes.join(" OR ");
-    var linhas = await executarSql(sql, args);
     var mapa = {};
-    linhas.forEach(function (linha) {
-      function v(i) { return linha[i] && linha[i].value !== undefined ? linha[i].value : null; }
-      mapa[v(0) + ":" + v(1)] = {
-        numero_pedido: v(2),
-        data: v(3),
-        hora: v(4),
-        tipo: v(5),
-        armazem_destino_codigo: v(6),
-        recebido_de_armazem_codigo: v(7),
-        motivo: v(8),
-        valor_centavos: v(9) != null ? Number(v(9)) : null
-      };
-    });
+    // Lotes de 100 para nunca estourar o limite de parametros/arvore do SQLite.
+    for (var inicio = 0; inicio < faltando.length; inicio += 100) {
+      var lote = faltando.slice(inicio, inicio + 100);
+      var condicoes = [];
+      var args = [];
+      lote.forEach(function (f) {
+        condicoes.push("(armazem_codigo = ? AND id_origem = ?)");
+        args.push(f.armazemCodigo, f.idOrigem);
+      });
+      // tipo/destino/recebido_de/motivo/usuario_nome/enviado_em: o estorno nao
+      // copia destino nem `recebido_de_*` do original (`estornar_movimento`),
+      // entao so olhando o original da pra classificar, atribuir autor e medir
+      // o tempo real ate o estorno.
+      var sql = "SELECT armazem_codigo, id_origem, numero_pedido, data, hora, tipo, " +
+        "armazem_destino_codigo, recebido_de_armazem_codigo, motivo, valor_centavos, usuario_nome, enviado_em, fluxo FROM movimentos_consolidados WHERE " +
+        condicoes.join(" OR ");
+      var linhas = await executarSql(sql, args);
+      linhas.forEach(function (linha) {
+        function v(i) { return linha[i] && linha[i].value !== undefined ? linha[i].value : null; }
+        mapa[v(0) + ":" + v(1)] = {
+          numero_pedido: v(2),
+          data: v(3),
+          hora: v(4),
+          tipo: v(5),
+          armazem_destino_codigo: v(6),
+          recebido_de_armazem_codigo: v(7),
+          motivo: v(8),
+          valor_centavos: v(9) != null ? Number(v(9)) : null,
+          usuario_nome: v(10),
+          enviado_em: v(11),
+          fluxo: v(12)
+        };
+      });
+    }
     return mapa;
   }
 
@@ -3054,13 +3424,15 @@
 
   function resumoItens(itens) {
     return itens.map(function (it) {
-      var base = it.quantidade + "x " + rotuloCategoria(it.categoria) + (it.descricao ? " (" + escaparHtml(it.descricao) + ")" : "");
+      var base = it.quantidade + "x " + escaparHtml(rotuloCategoria(it.categoria)) + (it.descricao ? " (" + escaparHtml(it.descricao) + ")" : "");
       var montagem = montagemTexto(it.montagem);
       if (montagem) base += " [" + montagem + "]";
+      if (it.condicao) base += " [" + escaparHtml(it.condicao) + "]";
+      if (it.codigo_componente) base += " #" + escaparHtml(it.codigo_componente);
       if (it.quantidade_enviada != null && it.quantidade_enviada !== it.quantidade) {
         base += idiomaAtual === "zh"
           ? " [差异：发送了 " + it.quantidade_enviada + "]"
-          : " [divergencia: enviado " + it.quantidade_enviada + "]";
+          : " [divergência: enviado " + it.quantidade_enviada + "]";
       }
       return base;
     }).join(" + ");
@@ -3077,14 +3449,11 @@
   // entrada. Substitui o `m.status` cru do banco ("aberto"/"estorno"), que
   // nao e o vocabulario ENTRADA/BAIXA/ESTORNO usado no resto do app.
   // Onde cada lancamento conta no resumo (issue #45). Transferencia entre A4
-  // e B2 e movimento INTERNO: um patinete que sai do B2 pro A4 e depois do A4
-  // pra transportadora tem 2 lancamentos de saida, mas a empresa so
-  // despachou 1. Antes "Saida" somava os dois, "Entrada" somava o
-  // recebimento da transferencia, e "Unidades" somava entrada com saida.
-  // Agora so `saida_externa`/`entrada_externa` sao o que entrou/saiu da
-  // empresa; `transf_*` ficam num bloco proprio e nunca entram nesses totais.
+  // e B2 e movimento INTERNO; desmontagem no SAC tambem e movimento interno
+  // (nao e entrada externa de fornecedor).
   function classeDe(base) {
     if (ehRecusaDeRecebimento(base)) return "recusa";
+    if (base.fluxo === "sac" && base.motivo === "desmontagem") return "desmontagem";
     if (base.tipo === "saida") return base.armazem_destino_codigo ? "transf_enviada" : "saida_externa";
     return base.recebido_de_armazem_codigo ? "transf_recebida" : "entrada_externa";
   }
@@ -3116,6 +3485,7 @@
     if (m.estornado_de != null) return "estorno";
     var classe = classeDe(m);
     if (classe === "recusa") return "recusado";
+    if (classe === "desmontagem") return "desmontagem";
     if (classe === "transf_enviada") return "transf_enviada";
     if (classe === "transf_recebida") return "transf_recebida";
     return m.tipo === "saida" ? "baixa" : "entrada";
@@ -3130,6 +3500,7 @@
     if (valor === "estorno") return '<span class="badge badge-estorno">' + t("situacaoEstornoBadge") + '</span>';
     if (valor === "baixa") return '<span class="badge badge-baixa">' + t("situacaoBaixaBadge") + '</span>';
     if (valor === "recusado") return '<span class="badge badge-recusado">' + t("situacaoRecusadoBadge") + '</span>';
+    if (valor === "desmontagem") return '<span class="badge badge-desmontagem">' + t("situacaoDesmontagemBadge") + '</span>';
     if (valor === "transf_enviada") {
       return '<span class="badge badge-transf" title="' + t("situacaoTransfEnviadaTitulo") + '">' +
         t("situacaoTransfEnviadaBadge") + " &rarr; " + escaparHtml(m.armazem_destino_codigo) + '</span>';
@@ -3143,43 +3514,42 @@
 
   function renderizarPendentes(pendentes) {
     ultimosPendentesCache = pendentes;
+    var lista = pendentesNoFiltro(pendentes);
     var el = document.getElementById("lista-pendentes");
-    document.getElementById("cartao-pendentes").classList.toggle("vazio", pendentesNoFiltro(pendentes).length === 0);
-    document.getElementById("contagem-pendentes").textContent = "(" + pendentesNoFiltro(pendentes).length + ")";
-    if (pendentes.length === 0) {
+    document.getElementById("cartao-pendentes").classList.toggle("vazio", lista.length === 0);
+    document.getElementById("contagem-pendentes").textContent = "(" + lista.length + ")";
+    if (lista.length === 0) {
       el.innerHTML = "<p>" + t("nenhuma") + "</p>";
       return;
     }
-    el.innerHTML = pendentes.map(function (m) {
-      // "AAAA-MM-DD" + "HH:MM" concatenados no mesmo formato que
-      // `tempoRelativo` espera ("AAAA-MM-DD HH:MM:SS") - da pra saber ha
-      // quanto tempo uma transferencia esta parada, nao so quando foi
-      // enviada. Uma pendente de uma semana parecia igual a uma de uma hora.
+    el.innerHTML = lista.map(function (m) {
       var haQuanto = tempoRelativo(m.data + " " + m.hora + ":00");
       return '<p><span class="badge badge-pendente">' + t("badgePendente") + '</span> ' +
-        m.armazem_codigo + " &rarr; " + (m.armazem_destino_codigo || "?") + " - " +
-        formatarData(m.data) + " " + m.hora +
+        escaparHtml(m.armazem_codigo) + " &rarr; " + escaparHtml(m.armazem_destino_codigo || "?") + " - " +
+        formatarData(m.data) + " " + escaparHtml(m.hora) +
         (haQuanto ? " (" + haQuanto + ")" : "") + " - " + resumoItens(m.itens) + "</p>";
     }).join("");
   }
 
   function renderizarReparosAbertos(abertos) {
     ultimosReparosAbertosCache = abertos;
+    var armazem = document.getElementById("filtro-armazem").value;
+    var lista = abertos.filter(function (r) { return !armazem || r.armazem_codigo === armazem; });
     var el = document.getElementById("lista-reparos-abertos");
-    document.getElementById("cartao-reparos-abertos").classList.toggle("vazio", abertos.length === 0);
-    document.getElementById("contagem-reparos").textContent = "(" + abertos.length + ")";
-    if (abertos.length === 0) {
+    document.getElementById("cartao-reparos-abertos").classList.toggle("vazio", lista.length === 0);
+    document.getElementById("contagem-reparos").textContent = "(" + lista.length + ")";
+    if (lista.length === 0) {
       el.innerHTML = "<p>" + t("nenhuma") + "</p>";
       return;
     }
-    el.innerHTML = abertos.map(function (r) {
+    el.innerHTML = lista.map(function (r) {
       var haQuanto = tempoRelativo(r.data + " " + r.hora + ":00");
       var descricaoSegura = r.descricao ? " (" + escaparHtml(r.descricao) + ")" : "";
       return '<p><span class="badge badge-pendente">' + t("badgePendente") + '</span> ' +
-        r.armazem_codigo + " - " + escaparHtml(r.codigo_componente) + " - " +
-        r.quantidade + "x " + rotuloCategoria(r.categoria) + descricaoSegura +
+        escaparHtml(r.armazem_codigo) + " - " + escaparHtml(r.codigo_componente) + " - " +
+        r.quantidade + "x " + escaparHtml(rotuloCategoria(r.categoria)) + descricaoSegura +
         (r.contraparte ? " - " + escaparHtml(r.contraparte) : "") + " - " +
-        formatarData(r.data) + " " + r.hora +
+        formatarData(r.data) + " " + escaparHtml(r.hora) +
         (haQuanto ? " (" + haQuanto + ")" : "") + "</p>";
     }).join("");
   }
@@ -3349,16 +3719,17 @@
     Object.keys(porDia).sort().reverse().forEach(function (k) {
       var lista = porDia[k].slice().sort(function (a, b) { return a.id_origem - b.id_origem; });
       var pontos = [];
-      // 1. Mesmo pedido enviado/recebido 2x no dia.
+      // 1. Mesmo pedido enviado/recebido 2x no dia (no mesmo fluxo, para nao
+      // gerar falso positivo entre aba Armazem e SAC/Montagem).
       var repetidos = {};
       lista.forEach(function (m) {
         if (!pedidoRealPainel(m.numero_pedido)) return;
         var pedido = padronizarPedidoPainel(m.numero_pedido), chave, acao;
         if (m.tipo === "saida" && m.armazem_destino_codigo) {
-          chave = "envio|" + m.armazem_destino_codigo + "|" + pedido;
+          chave = "envio|" + m.fluxo + "|" + m.armazem_destino_codigo + "|" + pedido;
           acao = preencher(t("conferirEnviadoPara"), { armazem: m.armazem_destino_codigo });
         } else if (m.tipo === "entrada" && m.recebido_de_armazem_codigo) {
-          chave = "receb|" + m.recebido_de_armazem_codigo + "|" + pedido;
+          chave = "receb|" + m.fluxo + "|" + m.recebido_de_armazem_codigo + "|" + pedido;
           acao = preencher(t("conferirRecebidoDe"), { armazem: m.recebido_de_armazem_codigo });
         } else return;
         var g = repetidos[chave] || (repetidos[chave] = { pedido: pedido, acao: acao, lista: [] });
@@ -3373,7 +3744,8 @@
           un: g.lista.reduce(function (s, m) { return s + totalItens(m.itens); }, 0)
         }));
       });
-      // 2. Mesmo modelo de veiculo em categorias diferentes no mesmo dia.
+      // 2. Mesmo modelo de veiculo em categorias diferentes no mesmo dia
+      // (deduplicado por id_origem, nao por minuto, para nao subcontar no mesmo minuto).
       var porModelo = {};
       lista.forEach(function (m) {
         (m.itens || []).forEach(function (it) {
@@ -3381,13 +3753,16 @@
           var modelo = modeloDoVeiculoPainel(it.descricao);
           if (!modelo) return;
           var r = porModelo[modelo.chave] || (porModelo[modelo.chave] = { texto: modelo.texto, cat: {} });
-          var horas = r.cat[it.categoria] || (r.cat[it.categoria] = []);
-          if (horas.indexOf(m.hora) === -1) horas.push(m.hora);
+          var regs = r.cat[it.categoria] || (r.cat[it.categoria] = { ids: {}, horas: [] });
+          if (!regs.ids[m.id_origem]) {
+            regs.ids[m.id_origem] = true;
+            regs.horas.push(m.hora);
+          }
         });
       });
       Object.keys(porModelo).forEach(function (c) {
         var r = porModelo[c];
-        var ordenadas = Object.keys(r.cat).map(function (cat) { return [cat, r.cat[cat]]; })
+        var ordenadas = Object.keys(r.cat).map(function (cat) { return [cat, r.cat[cat].horas]; })
           .sort(function (x, y) { return y[1].length - x[1].length; });
         if (ordenadas.length < 2) return;
         var outras = ordenadas.slice(1).map(function (o) {
@@ -3422,9 +3797,11 @@
     return grupos;
   }
   var ultimosMovimentosConferirCache = [];
+  var ultimosGruposConferirCache = [];
   function renderizarConferir(movimentos) {
     if (movimentos) ultimosMovimentosConferirCache = movimentos;
     var grupos = pontosParaConferir(ultimosMovimentosConferirCache);
+    ultimosGruposConferirCache = grupos;
     var total = grupos.reduce(function (s, g) { return s + g.pontos.length; }, 0);
     ultimosPontosConferirCache = total;
     document.getElementById("cartao-conferir").classList.toggle("vazio", total === 0);
@@ -3587,6 +3964,10 @@
       campoModal(t("modalCampoDescarregou"), m.quem_descarregou ? escaparHtml(m.quem_descarregou) : null),
       campoModal(t("modalCampoPaletes"), m.paletes ? String(m.paletes) : null),
       campoModal(t("modalCampoVendedor"), m.vendedor ? escaparHtml(m.vendedor) : null),
+      campoModal(t("modalCampoMotivo"), m.motivo ? escaparHtml(m.motivo) : null),
+      campoModal(t("modalCampoValor"), m.valor_centavos ? formatarMoeda(m.valor_centavos) : null),
+      campoModal(t("modalCampoEtapa"), m.etapa ? escaparHtml(m.etapa) : null),
+      campoModal(t("modalCampoResultado"), m.resultado ? escaparHtml(m.resultado) : null),
       campoModal(t("colItens"), resumoItens(m.itens)),
       campoModal(t("colRegistradoPor"), m.usuario_nome ? escaparHtml(m.usuario_nome) : null),
       campoModal(t("colSituacao"), situacaoBadge(m)),
@@ -3622,9 +4003,13 @@
   // (sem XLSX/SheetJS) de proposito - o painel e um arquivo unico sem
   // build step nem dependencia externa, e uma lib de planilha so pra isso
   // quebraria essa premissa; CSV o Excel abre igual.
+  // Protecao contra CSV Injection (mesma regra de src/lib/csv.ts, NOVO-03):
+  // neutraliza celulas que comecam com =, +, -, @, tab ou CR para o Excel nao
+  // executar formulas ao abrir o arquivo.
   function escaparCsv(valor) {
     var texto = valor == null ? "" : String(valor);
-    if (/[;"\n]/.test(texto)) return '"' + texto.replace(/"/g, '""') + '"';
+    if (/^[=+\-@\t\r]/.test(texto)) texto = "'" + texto;
+    if (/[;"\r\n]/.test(texto)) return '"' + texto.replace(/"/g, '""') + '"';
     return texto;
   }
 
@@ -3644,7 +4029,13 @@
     return itens.map(function (it) {
       var base = it.quantidade + "x " + rotuloCategoria(it.categoria) + (it.descricao ? " (" + it.descricao + ")" : "");
       var montagem = montagemTexto(it.montagem);
-      return montagem ? base + " [" + montagem + "]" : base;
+      if (montagem) base += " [" + montagem + "]";
+      if (it.condicao) base += " [" + it.condicao + "]";
+      if (it.codigo_componente) base += " #" + it.codigo_componente;
+      if (it.quantidade_enviada != null && it.quantidade_enviada !== it.quantidade) {
+        base += " [divergencia: enviado " + it.quantidade_enviada + "]";
+      }
+      return base;
     }).join(" + ");
   }
 
@@ -3652,6 +4043,7 @@
     estorno: "situacaoEstornoBadge",
     baixa: "situacaoBaixaBadge",
     recusado: "situacaoRecusadoBadge",
+    desmontagem: "situacaoDesmontagemBadge",
     entrada: "situacaoEntradaBadge",
     transf_enviada: "situacaoTransfEnviadaBadge",
     transf_recebida: "situacaoTransfRecebidaBadge"
@@ -3724,31 +4116,63 @@
   function calcularInsights(filtrados, acharOriginal) {
     var r = {
       lancamentos: filtrados.length,
+      lancamentosValidos: 0,
       estornos: 0,
       recusas: 0,
+      desmontagens: 0,
+      divergencias: 0,
       total: novoBalanco(),
       totalGrupo: novoBalancoPorGrupo(),
       porArmazem: {},
       porArmazemGrupo: {},
+      porArmazemMeta: {},
       porFluxo: {},
       porDia: {},
       saidaPorFluxo: {},
       categoriasSaida: {},
+      modelosSaida: {},
       montado: 0,
       caixa: 0,
       pedidosExpedidos: 0,
       vendasCentavos: 0,
+      devolucoesVendaCentavos: 0,
+      vendasLiquidasCentavos: 0,
       cortesias: 0,
-      garantiaCentavos: 0
+      garantiaCentavos: 0,
+      garantiasSemValor: 0,
+      assistenciaPagoCentavos: 0,
+      assistenciaResultados: { reparado: 0, sem_reparo: 0, trocado: 0 },
+      totalPaletes: 0,
+      totalContainers: 0,
+      unidadesContainers: 0
+    };
+    var metaArmazem = function (cod) {
+      return r.porArmazemMeta[cod] || (r.porArmazemMeta[cod] = {
+        lancamentosValidos: 0, estornos: 0, pedidos: {}, pedidosExpedidos: 0,
+        caixa: 0, montado: 0, paletes: 0, containers: {}
+      });
     };
     // Pedido -> unidades liquidas que sairam pra fora. Um pedido com 3 linhas
     // (ou 3 lancamentos) e 1 pedido; um pedido todo estornado some.
     var pedidos = {};
+    var containers = {};
     filtrados.forEach(function (m) {
       var c = classificarMovimento(m, acharOriginal);
-      if (m.estornado_de != null) r.estornos += 1;
+      var meta = metaArmazem(m.armazem_codigo);
+      if (m.estornado_de != null) {
+        r.estornos += 1;
+        meta.estornos += 1;
+      } else if (c.classe !== "recusa") {
+        r.lancamentosValidos += 1;
+        meta.lancamentosValidos += 1;
+      }
       if (c.classe === "recusa") { r.recusas += c.sinal; return; }
       var qtd = c.sinal * totalItens(m.itens);
+      if (c.classe === "desmontagem") {
+        r.desmontagens += qtd;
+        return;
+      }
+      if (m.estornado_de == null && temDivergencia(m.itens || [])) r.divergencias += 1;
       var armazem = r.porArmazem[m.armazem_codigo] || (r.porArmazem[m.armazem_codigo] = novoBalanco());
       armazem[c.classe] += qtd;
       r.total[c.classe] += qtd;
@@ -3764,9 +4188,23 @@
         r.totalGrupo[g][c.classe] += q;
         armazemGrupo[g][c.classe] += q;
         fluxo.grupo[g][c.classe] += q;
-        if (c.classe === "saida_externa" && it.montagem === "montado") fluxo.montado += q;
-        if (c.classe === "saida_externa" && it.montagem === "caixa") fluxo.caixa += q;
+        if (c.classe === "saida_externa" && it.montagem === "montado") { fluxo.montado += q; meta.montado += q; }
+        if (c.classe === "saida_externa" && it.montagem === "caixa") { fluxo.caixa += q; meta.caixa += q; }
       });
+
+      // Logistica: paletes expedidos e containers descarregados.
+      if (c.classe === "saida_externa" && c.base.paletes) {
+        var pal = c.sinal * Number(c.base.paletes || 0);
+        r.totalPaletes += pal;
+        meta.paletes += pal;
+      }
+      if (c.classe === "entrada_externa" && c.base.container) {
+        var contKey = String(c.base.container).trim().toUpperCase();
+        if (contKey) {
+          containers[contKey] = (containers[contKey] || 0) + qtd;
+          meta.containers[contKey] = (meta.containers[contKey] || 0) + qtd;
+        }
+      }
 
       var dia = r.porDia[m.data] || (r.porDia[m.data] = { entrada: 0, saida: 0 });
       if (c.classe === "entrada_externa") dia.entrada += qtd;
@@ -3778,38 +4216,75 @@
           r.categoriasSaida[it.categoria] = (r.categoriasSaida[it.categoria] || 0) + q;
           if (it.montagem === "montado") r.montado += q;
           else if (it.montagem === "caixa") r.caixa += q;
+          var desc = normalizarDescricao(it.descricao) || rotuloCategoria(it.categoria).toUpperCase();
+          var modKey = desc + "|" + (it.categoria || "");
+          var mod = r.modelosSaida[modKey] || (r.modelosSaida[modKey] = {
+            descricao: desc, categoria: it.categoria || "outro", qtd: 0, caixa: 0, montado: 0
+          });
+          mod.qtd += q;
+          if (it.montagem === "caixa") mod.caixa += q;
+          else if (it.montagem === "montado") mod.montado += q;
         });
         var pedido = (c.base.numero_pedido || m.numero_pedido || "").trim().toUpperCase();
-        if (pedido && m.fluxo === "saida_armazem") pedidos[pedido] = (pedidos[pedido] || 0) + qtd;
+        if (pedido && m.fluxo === "saida_armazem") {
+          pedidos[pedido] = (pedidos[pedido] || 0) + qtd;
+          meta.pedidos[pedido] = (meta.pedidos[pedido] || 0) + qtd;
+        }
       }
-      // Valor so em lancamento externo do SAC. motivo "venda" existe dos dois
-      // lados (devolucao de venda e peca vendida); garantia com valor so na
-      // saida. O estorno desconta o valor do original.
+
+      // Valores financeiros isolados por fluxo e sentido (auditoria P0-2):
+      // - SAC venda saida -> receita bruta; SAC venda entrada -> devolucao (abate da liquida).
+      // - SAC garantia saida -> custo/valor de garantia (e conta semValor).
+      // - Assistencia pago saida -> receita de assistencia tecnica paga.
       var valor = c.base.valor_centavos ? c.sinal * c.base.valor_centavos : 0;
-      if (c.base.motivo === "cortesia" && c.classe === "saida_externa") r.cortesias += qtd;
-      if (valor && c.base.motivo === "venda") r.vendasCentavos += valor;
-      if (valor && c.base.motivo === "garantia" && c.classe === "saida_externa") r.garantiaCentavos += valor;
+      if (m.fluxo === "sac") {
+        if (c.base.motivo === "cortesia" && c.classe === "saida_externa") r.cortesias += qtd;
+        if (valor && c.base.motivo === "venda" && c.classe === "saida_externa") r.vendasCentavos += valor;
+        if (valor && c.base.motivo === "venda" && c.classe === "entrada_externa") r.devolucoesVendaCentavos += valor;
+        if (c.base.motivo === "garantia" && c.classe === "saida_externa") {
+          if (valor) r.garantiaCentavos += valor;
+          else r.garantiasSemValor += c.sinal;
+        }
+      } else if (m.fluxo === "assistencia" && c.classe === "saida_externa") {
+        if (valor && c.base.motivo === "pago") r.assistenciaPagoCentavos += valor;
+        if (c.base.resultado && r.assistenciaResultados[c.base.resultado] != null) {
+          r.assistenciaResultados[c.base.resultado] += c.sinal;
+        }
+      }
     });
+    r.vendasLiquidasCentavos = r.vendasCentavos - r.devolucoesVendaCentavos;
     Object.keys(pedidos).forEach(function (p) { if (pedidos[p] > 0) r.pedidosExpedidos += 1; });
+    Object.keys(r.porArmazemMeta).forEach(function (cod) {
+      var m = r.porArmazemMeta[cod];
+      Object.keys(m.pedidos).forEach(function (p) { if (m.pedidos[p] > 0) m.pedidosExpedidos += 1; });
+    });
+    Object.keys(containers).forEach(function (k) {
+      if (containers[k] > 0) {
+        r.totalContainers += 1;
+        r.unidadesContainers += containers[k];
+      }
+    });
     return r;
   }
 
   // SAC mes a mes e por item (#55) - calculado em cima dos movimentos ja
   // carregados pro periodo, sem consulta nova ao Turso. Mesmas regras de
-  // `calcularInsights` pra venda/garantia, entao os totais batem com a faixa
-  // de cima. Valor e por lancamento: por item vai rateado pela quantidade.
+  // `calcularInsights` pra venda/devolucao/garantia.
   function normalizarDescricao(texto) {
     return (texto || "").trim().replace(/\s+/g, " ").toUpperCase();
   }
 
   // Preco de referencia por peca = mediana do valor unitario nos lancamentos
-  // de SAC com UM item so (ali o valor e exato). Serve pra dividir o valor de
-  // um lancamento com varios itens de forma realista: 1 motor + 1 pisca nao
-  // valem o mesmo. Mediana, e nao media, pra uma cortesia de R$ 1 nao puxar.
+  // validos (nao estornados) de SAC com UM item so de saida externa.
   function precosDeReferencia(filtrados, acharOriginal) {
+    var estornados = {};
+    filtrados.forEach(function (m) {
+      if (m.estornado_de != null) estornados[m.armazem_codigo + ":" + m.estornado_de] = true;
+    });
     var unitarios = {};
     filtrados.forEach(function (m) {
-      if (m.fluxo !== "sac" || m.estornado_de != null) return;
+      if (m.fluxo !== "sac" || m.estornado_de != null || estornados[m.armazem_codigo + ":" + m.id_origem]) return;
+      if (m.tipo !== "saida" || m.armazem_destino_codigo) return;
       if (!m.valor_centavos || !m.itens || m.itens.length !== 1) return;
       if (m.motivo !== "venda" && m.motivo !== "garantia") return;
       var it = m.itens[0];
@@ -3827,44 +4302,52 @@
   }
 
   function calcularSac(filtrados, acharOriginal) {
-    var r = { porMes: {}, garantiaPorItem: {}, vendaPorItem: {}, temDados: false, cortesias: 0 };
+    var r = { porMes: {}, garantiaPorItem: {}, vendaPorItem: {}, temDados: false, cortesias: 0, devolucoes: 0 };
     var referencia = precosDeReferencia(filtrados, acharOriginal);
     filtrados.forEach(function (m) {
       if (m.fluxo !== "sac") return;
       var c = classificarMovimento(m, acharOriginal);
-      if (c.classe === "recusa") return;
+      if (c.classe === "recusa" || c.classe === "desmontagem") return;
       var base = c.base;
-      var ehVenda = base.motivo === "venda";
+      var ehVendaSaida = base.motivo === "venda" && c.classe === "saida_externa";
+      var ehDevolucaoVenda = base.motivo === "venda" && c.classe === "entrada_externa";
       var ehGarantia = base.motivo === "garantia" && c.classe === "saida_externa";
       if (base.motivo === "cortesia" && c.classe === "saida_externa") {
         var mesC = m.data.slice(0, 7);
-        var linhaC = r.porMes[mesC] || (r.porMes[mesC] = { vendas: 0, garantias: 0, semValor: 0, cortesias: 0 });
-        linhaC.cortesias += c.sinal * totalItens((base.itens && base.itens.length ? base.itens : m.itens) || []);
-        r.cortesias += c.sinal * totalItens((base.itens && base.itens.length ? base.itens : m.itens) || []);
+        var linhaC = r.porMes[mesC] || (r.porMes[mesC] = { vendas: 0, devolucoes: 0, garantias: 0, semValor: 0, cortesias: 0 });
+        var qtdC = c.sinal * totalItens((base.itens && base.itens.length ? base.itens : m.itens) || []);
+        linhaC.cortesias += qtdC;
+        r.cortesias += qtdC;
         r.temDados = true;
         return;
       }
-      if (!ehVenda && !ehGarantia) return;
+      if (!ehVendaSaida && !ehDevolucaoVenda && !ehGarantia) return;
       var valor = base.valor_centavos ? c.sinal * base.valor_centavos : 0;
-      if (ehVenda && !valor) return;
+      if ((ehVendaSaida || ehDevolucaoVenda) && !valor) return;
       r.temDados = true;
       var mes = m.data.slice(0, 7);
-      var linha = r.porMes[mes] || (r.porMes[mes] = { vendas: 0, garantias: 0, semValor: 0, cortesias: 0 });
-      if (ehVenda) linha.vendas += valor;
-      else if (valor) linha.garantias += valor;
-      else linha.semValor += c.sinal;
+      var linha = r.porMes[mes] || (r.porMes[mes] = { vendas: 0, devolucoes: 0, garantias: 0, semValor: 0, cortesias: 0 });
+      if (ehVendaSaida) {
+        linha.vendas += valor;
+      } else if (ehDevolucaoVenda) {
+        linha.devolucoes += valor;
+        linha.vendas -= valor;
+        r.devolucoes += valor;
+        return;
+      } else if (valor) {
+        linha.garantias += valor;
+      } else {
+        linha.semValor += c.sinal;
+      }
 
       var itens = (base.itens && base.itens.length ? base.itens : m.itens) || [];
-      // Um item: valor exato. Varios: pelo preco de referencia de cada peca
-      // quando TODAS tem referencia; senao, pela quantidade. Os dois ultimos
-      // casos marcam a linha como estimada (~).
       var todosComReferencia = itens.every(function (it) { return referencia[normalizarDescricao(it.descricao)]; });
       var peso = function (it) {
         var q = it.quantidade || 0;
         return todosComReferencia ? q * referencia[normalizarDescricao(it.descricao)] : q;
       };
       var pesoTotal = itens.reduce(function (s, it) { return s + peso(it); }, 0);
-      var destino = ehVenda ? r.vendaPorItem : r.garantiaPorItem;
+      var destino = ehVendaSaida ? r.vendaPorItem : r.garantiaPorItem;
       itens.forEach(function (it) {
         var chave = normalizarDescricao(it.descricao) + "|" + (it.categoria || "");
         var item = destino[chave] || (destino[chave] = {
@@ -3886,25 +4369,27 @@
 
   function construirTabelaSacMeses(sac) {
     var meses = Object.keys(sac.porMes).sort();
+    var temDevolucoes = meses.some(function (m) { return sac.porMes[m].devolucoes > 0; });
     var linhaHtml = function (rotulo, l, classe) {
       var saldo = l.vendas - l.garantias;
       return '<tr' + (classe ? ' class="' + classe + '"' : "") + '><th scope="row">' + rotulo + "</th>" +
-        "<td>" + formatarMoeda(l.vendas) + "</td><td>" + formatarMoeda(l.garantias) + "</td>" +
-        // Diferenca neutra: nao e lucro/prejuizo (garantia nao e despesa do
-        // mesmo jeito que venda e receita), so a comparacao entre os dois.
+        "<td>" + formatarMoeda(l.vendas) + "</td>" +
+        (temDevolucoes ? '<td class="' + (l.devolucoes ? "" : "zero") + '">' + formatarMoeda(l.devolucoes || 0) + "</td>" : "") +
+        "<td>" + formatarMoeda(l.garantias) + "</td>" +
         '<td class="neutro">' + formatarMoeda(saldo) + "</td>" +
         '<td class="' + (l.semValor ? "" : "zero") + '" title="' + t("sacSemValorTitulo") + '">' + l.semValor + "</td>" +
         '<td class="' + (l.cortesias ? "" : "zero") + '">' + (l.cortesias || 0) + "</td></tr>";
     };
-    var total = { vendas: 0, garantias: 0, semValor: 0, cortesias: 0 };
+    var total = { vendas: 0, devolucoes: 0, garantias: 0, semValor: 0, cortesias: 0 };
     var linhas = meses.map(function (mes) {
       var l = sac.porMes[mes];
-      total.vendas += l.vendas; total.garantias += l.garantias; total.semValor += l.semValor; total.cortesias += l.cortesias || 0;
+      total.vendas += l.vendas; total.devolucoes += l.devolucoes || 0; total.garantias += l.garantias; total.semValor += l.semValor; total.cortesias += l.cortesias || 0;
       return linhaHtml(formatarMes(mes), l);
     }).join("");
     if (meses.length > 1) linhas += linhaHtml(t("sacTotal"), total, "linha-empresa");
     return '<div class="balanco-scroll"><table class="tabela-balanco tabela-sac"><tr><th>' + t("sacMes") + "</th><th>" +
-      t("sacVendas") + "</th><th>" + t("sacGarantias") + "</th><th>" + t("sacSaldo") + "</th><th>" + t("sacSemValor") +
+      t("sacVendas") + "</th>" + (temDevolucoes ? "<th>" + t("sacDevolucoes") + "</th>" : "") +
+      "<th>" + t("sacGarantias") + "</th><th>" + t("sacSaldo") + "</th><th>" + t("sacSemValor") +
       "</th><th>" + t("sacCortesias") + "</th></tr>" + linhas + "</table></div>";
   }
 
@@ -3983,6 +4468,11 @@
     return String(Math.round((parte / total) * 1000) / 10).replace(".", ",") + "%";
   }
 
+  function dataRealRegistro(m) {
+    if (m && m.enviado_em && String(m.enviado_em).length >= 10) return String(m.enviado_em).slice(0, 10);
+    return m ? m.data : null;
+  }
+
   function calcularErros(filtrados, acharOriginal) {
     var porChave = {};
     var estornoDe = {};
@@ -4005,9 +4495,6 @@
     };
     filtrados.forEach(function (m) {
       if (m.estornado_de == null) {
-        r.lancamentos += 1;
-        grupo(r.porTipo, m.armazem_codigo + "|" + m.fluxo, [m.armazem_codigo, m.fluxo]).lancamentos += 1;
-        grupo(r.porResponsavel, m.usuario_nome || "-", m.usuario_nome || "-").lancamentos += 1;
         if (ehRecusaDeRecebimento(m)) {
           var chaveEnvio = m.recebido_de_armazem_codigo + ":" + m.recebido_de_id_origem;
           var envio = porChave[chaveEnvio];
@@ -4016,13 +4503,19 @@
           if (envio) grupo(r.porResponsavel, envio.usuario_nome || "-", envio.usuario_nome || "-").recusas += 1;
           causa(classificarCausa(m.observacoes), "recusas", m.observacoes);
           if (!estorno) r.abertas += 1;
+          // Estorno copia original.data no app - medir tempo real via enviado_em (>= 0).
+          var dataEstorno = estorno ? dataRealRegistro(estorno) : null;
           r.recusas.push({
             data: m.data, enviou: m.recebido_de_armazem_codigo, recusou: m.armazem_codigo,
             idEnvio: m.recebido_de_id_origem, motivo: textoCausa(m.observacoes),
-            diasCorrecao: estorno ? diasEntre(m.data, estorno.data) : null,
-            diasAberta: estorno ? null : diasEntre(m.data, dataIso(new Date()))
+            diasCorrecao: dataEstorno ? Math.max(0, diasEntre(m.data, dataEstorno)) : null,
+            diasAberta: estorno ? null : Math.max(0, diasEntre(m.data, dataIso(new Date())))
           });
+          return;
         }
+        r.lancamentos += 1;
+        grupo(r.porTipo, m.armazem_codigo + "|" + m.fluxo, [m.armazem_codigo, m.fluxo]).lancamentos += 1;
+        grupo(r.porResponsavel, m.usuario_nome || "-", m.usuario_nome || "-").lancamentos += 1;
         return;
       }
       var original = acharOriginal(m);
@@ -4031,7 +4524,11 @@
       grupo(r.porTipo, m.armazem_codigo + "|" + m.fluxo, [m.armazem_codigo, m.fluxo]).estornos += 1;
       grupo(r.porResponsavel, autor, autor).estornos += 1;
       causa(classificarCausa(m.observacoes), "estornos", m.observacoes);
-      if (original) { r.somaDias += diasEntre(original.data, m.data); r.comDias += 1; }
+      if (original) {
+        var dOrig = dataRealRegistro(original);
+        var dEst = dataRealRegistro(m);
+        if (dOrig && dEst) { r.somaDias += Math.max(0, diasEntre(dOrig, dEst)); r.comDias += 1; }
+      }
     });
     r.recusas.sort(function (a, b) { return (b.diasAberta != null) - (a.diasAberta != null) || (a.data < b.data ? 1 : -1); });
     return r;
@@ -4056,7 +4553,9 @@
     "AND o.armazem_codigo = m.armazem_codigo AND o.id_origem = m.estornado_de, " +
     "json_each(m.itens_json) j " +
     "WHERE m.data >= ?1 AND m.data <= ?2 AND (?3 = '' OR m.armazem_codigo = ?3) AND (?5 = '' OR m.fluxo = ?5) " +
-    "AND NOT (COALESCE(o.motivo, m.motivo) = 'recusado' " +
+    // COALESCE(..., '') - sem ele, motivo NULL (todo recebimento normal) faz o
+    // NOT(...) dar NULL e descarta a linha: as transferencias recebidas sumiam.
+    "AND NOT (COALESCE(o.motivo, m.motivo, '') = 'recusado' " +
     "AND COALESCE(o.recebido_de_armazem_codigo, m.recebido_de_armazem_codigo) IS NOT NULL) " +
     "GROUP BY 1, 2, 3, 4, 6";
   var CATEGORIAS_EVOLUCAO = ["scooter", "triciclo", "patinete", "peca", "ferramenta", "insumo", "outro"];
@@ -4131,6 +4630,7 @@
       });
       cab.push({ texto: t("evolucaoTotal") + " " + t("evolucaoSaiu") });
       cab.push({ texto: t("evolucaoTotal") + " " + t("evolucaoEntrou") });
+      cab.push({ texto: t("evolucaoVolume") });
       var celula = function (n) { return '<td class="' + (n ? "" : "zero") + '">' + (n || 0) + "</td>"; };
       aberta = true;
       el.innerHTML = tabelaHtml(cab, chaves.map(function (k) {
@@ -4142,7 +4642,7 @@
           return celula(x.saiu[c]) + celula(x.entrou[c]);
         }).join("");
         return '<tr><td class="item">' + formatarMes(x.mes) + '</td><td class="item">' + escaparHtml(x.armazem) + "</td>" +
-          tds + "<td><strong>" + totS + "</strong></td><td><strong>" + totE + "</strong></td></tr>";
+          tds + "<td><strong>" + totS + "</strong></td><td><strong>" + totE + "</strong></td><td><strong>" + (totS + totE) + "</strong></td></tr>";
       }));
     } catch (e) {
       el.innerHTML = '<p class="erro">' + escaparHtml(String(e.message || e)) + "</p>";
@@ -4215,18 +4715,28 @@
       var resultados = await Promise.all([buscarEvolucao(), buscarPrimeiroDia()]);
       if (minhaVez !== seqMesAMes) return;
       var linhas = resultados[0], primeiroDia = resultados[1];
+      var armazemFiltro = document.getElementById("filtro-armazem").value || "";
       var porMes = {};
       linhas.forEach(function (l) {
-        if (l.classe !== "saiu" && l.classe !== "entrou") return;
-        var x = porMes[l.mes] || (porMes[l.mes] = { saiu: 0, entrou: 0, saiuAteDia: 0, entrouAteDia: 0 });
+        if (l.classe !== "saiu" && l.classe !== "entrou" && l.classe !== "transf") return;
+        var x = porMes[l.mes] || (porMes[l.mes] = { saiu: 0, entrou: 0, transf: 0, saiuAteDia: 0, entrouAteDia: 0, transfAteDia: 0 });
         x[l.classe] += l.unidades;
         if (l.ateDia) x[l.classe + "AteDia"] += l.unidades;
       });
-      var meses = Object.keys(porMes).sort().reverse();
+      var mostrarTransf = !!armazemFiltro && Object.keys(porMes).some(function (m) { return porMes[m].transf > 0; });
+      var legendaTransf = document.getElementById("legenda-mes-transf");
+      if (legendaTransf) legendaTransf.classList.toggle("escondido", !mostrarTransf);
+      var meses = Object.keys(porMes).filter(function (m) {
+        var x = porMes[m];
+        return x.saiu || x.entrou || (mostrarTransf && x.transf);
+      }).sort().reverse();
       if (!meses.length) {
         el.innerHTML = "<p>" + t("evolucaoVazio") + "</p>";
         return;
       }
+      var volumeMes = function (x) { return x.saiu + x.entrou + (mostrarTransf ? x.transf : 0); };
+      var volumeMesAteDia = function (x) { return x.saiuAteDia + x.entrouAteDia + (mostrarTransf ? x.transfAteDia : 0); };
+      var maxVolume = meses.reduce(function (m, mes) { return Math.max(m, volumeMes(porMes[mes])); }, 1);
       var agora = new Date();
       var mesAtual = dataIso(agora).slice(0, 7);
       var dia = agora.getDate();
@@ -4235,31 +4745,46 @@
       var mesIncompleto = primeiroDia && primeiroDia.slice(8, 10) !== "01" ? primeiroDia.slice(0, 7) : null;
       var corpo = meses.map(function (mes) {
         var x = porMes[mes];
+        var vol = volumeMes(x);
+        var volExt = x.saiu + x.entrou;
         var ant = mesAnterior(mes);
         var base = ant !== mesIncompleto ? porMes[ant] : null;
         var ehAtual = mes === mesAtual;
-        var rotulo, antSaiu = null, antEntrou = null;
+        var rotulo, antSaiu = null, antEntrou = null, antVol = null;
         if (base && ehAtual) {
           var fimAnt = Math.min(dia, new Date(Number(ant.slice(0, 4)), Number(ant.slice(5, 7)), 0).getDate());
           rotulo = t("deltaVs") + " " + periodoCurto(ant + "-01", ant + "-" + String(fimAnt).padStart(2, "0"));
           antSaiu = base.saiuAteDia;
           antEntrou = base.entrouAteDia;
+          antVol = volumeMesAteDia(base);
         } else if (base) {
           rotulo = t("deltaVs") + " " + nomeMes(ant);
           antSaiu = base.saiu;
           antEntrou = base.entrou;
+          antVol = volumeMes(base);
         }
         var obs = ehAtual ? preencher(t("mesAteDia"), { dia: dia })
           : mes === mesIncompleto ? preencher(t("mesDesde"), { data: formatarData(primeiroDia) }) : "";
-        var celula = function (n, anterior) {
-          return "<td><strong>" + formatarNumero(n) + "</strong>" + (anterior != null ? deltaTexto(n, anterior, rotulo) : "") + "</td>";
+        var celula = function (n, anterior, classeCss, rotuloCol) {
+          return '<td data-label="' + escaparHtml(rotuloCol) + '" class="' + (classeCss || "") + (n ? "" : " zero") + '"><strong>' + formatarNumero(n) + "</strong>" +
+            (anterior != null ? deltaTexto(n, anterior, rotulo) : "") + "</td>";
         };
+        var subVol = mostrarTransf && x.transf > 0
+          ? '<span class="volume-sub">' + preencher(t("balancoResumoLinha"), { ext: formatarNumero(volExt), transf: formatarNumero(x.transf) }) + "</span>"
+          : "";
+        var celulaVol = '<td data-label="' + escaparHtml(t("evolucaoVolume")) + '" class="col-volume"><strong class="col-volume-valor">' + formatarNumero(vol) + "</strong>" +
+          (antVol != null ? deltaTexto(vol, antVol, rotulo) : "") + subVol +
+          barraVolumeHtml(x.saiu, x.entrou, mostrarTransf ? x.transf : 0, maxVolume) + "</td>";
         return "<tr" + (ehAtual ? ' class="mes-atual"' : "") + '><th scope="row">' + nomeMes(mes, true) +
           (obs ? ' <span class="mes-parcial">' + obs + "</span>" : "") + "</th>" +
-          celula(x.saiu, antSaiu) + celula(x.entrou, antEntrou) + "</tr>";
+          celula(x.saiu, antSaiu, "col-saida-num", t("balancoSaida")) + celula(x.entrou, antEntrou, "col-entrada-num", t("balancoEntrada")) +
+          (mostrarTransf ? '<td data-label="' + escaparHtml(t("evolucaoTransf")) + '" class="col-interna' + (x.transf ? "" : " zero") + '">' + formatarNumero(x.transf) + "</td>" : "") +
+          celulaVol + "</tr>";
       });
-      var html = '<div class="balanco-scroll"><table class="tabela-balanco tabela-mes"><thead><tr><th></th><th>' +
-        t("balancoSaida") + "</th><th>" + t("balancoEntrada") + "</th></tr></thead><tbody>" + corpo.join("") + "</tbody></table></div>";
+      var html = '<div class="balanco-scroll"><table class="tabela-balanco tabela-mes tabela-cartoes"><thead><tr><th></th><th>' +
+        t("balancoSaida") + "</th><th>" + t("balancoEntrada") + "</th>" +
+        (mostrarTransf ? '<th class="col-interna">' + t("evolucaoTransf") + "</th>" : "") +
+        "<th>" + t("evolucaoVolume") + "</th></tr></thead><tbody>" + corpo.join("") + "</tbody></table></div>";
       var fracao = fracaoDoMes(agora);
       var xa = porMes[mesAtual];
       // So a saida: entrada chega em lote (conteiner) e projetar por ritmo
@@ -4590,12 +5115,16 @@
 
   function calcularOperacao(filtrados) {
     var porChave = {};
-    filtrados.forEach(function (m) { porChave[m.armazem_codigo + ":" + m.id_origem] = m; });
+    var estornados = {};
+    filtrados.forEach(function (m) {
+      porChave[m.armazem_codigo + ":" + m.id_origem] = m;
+      if (m.estornado_de != null) estornados[m.armazem_codigo + ":" + m.estornado_de] = true;
+    });
     var rotas = {}, lentas = [];
     filtrados.forEach(function (m) {
-      if (m.estornado_de != null || !m.recebido_de_armazem_codigo || ehRecusaDeRecebimento(m)) return;
+      if (m.estornado_de != null || estornados[m.armazem_codigo + ":" + m.id_origem] || !m.recebido_de_armazem_codigo || ehRecusaDeRecebimento(m)) return;
       var envio = porChave[m.recebido_de_armazem_codigo + ":" + m.recebido_de_id_origem];
-      if (!envio) return;
+      if (!envio || estornados[envio.armazem_codigo + ":" + envio.id_origem]) return;
       var min = minutosDe(m) - minutosDe(envio);
       var rota = envio.armazem_codigo + " → " + m.armazem_codigo;
       var r = rotas[rota] || (rotas[rota] = { tempos: [], mesmoDia: 0 });
@@ -4603,9 +5132,11 @@
       if (envio.data === m.data) r.mesmoDia += 1;
       if (min > 24 * 60) lentas.push({ rota: rota, envio: envio, min: min });
     });
-    // Reparo: saida -> entrada casadas por codigo_componente no mesmo armazem.
+    // Reparo: saida -> entrada validas (nao estornadas) casadas por codigo_componente.
     var saidas = {}, retornos = [];
-    filtrados.filter(function (m) { return m.fluxo === "reparo_externo" && m.estornado_de == null; })
+    filtrados.filter(function (m) {
+      return m.fluxo === "reparo_externo" && m.estornado_de == null && !estornados[m.armazem_codigo + ":" + m.id_origem];
+    })
       .sort(function (a, b) { return minutosDe(a) - minutosDe(b); })
       .forEach(function (m) {
         m.itens.forEach(function (it) {
@@ -4668,7 +5199,7 @@
 
     var abertos = (ultimosReparosAbertosCache || []).filter(function (x) { return !armazem || x.armazem_codigo === armazem; });
     var hoje = dataIso(new Date());
-    var parados = abertos.filter(function (x) { return diasEntre(x.data, hoje) > 7; });
+    var parados = abertos.filter(function (x) { return diasEntre(x.data, hoje) > DIAS_ALERTA_REPARO; });
     var media = op.retornos.length ? op.retornos.reduce(function (a, b) { return a + b; }, 0) / op.retornos.length : null;
     document.getElementById("gargalo-reparos").innerHTML = (op.retornos.length || abertos.length) ? linhasFluxo([
       [t("gargaloRetornos"), op.retornos.length],
@@ -4704,42 +5235,106 @@
   function reais(centavos) { return Math.round(centavos) / 100; }
 
   function montarPlanilhas(r) {
-    var d = r.d, sac = r.sac, e = r.erros;
+    var d = r.d, sac = r.sac, e = r.erros, comp = r.comparacao || null;
     var abas = {};
-    abas["Resumo"] = [
-      ["Painel scooter - relatorio", ""], ["Periodo / filtro", r.periodo], ["Gerado em", new Date().toLocaleString("pt-BR")], [],
-      ["Indicador", "Valor"],
-      ["Saiu para fora (unidades)", d.total.saida_externa],
-      ["  Veiculos", d.totalGrupo.veiculo.saida_externa], ["  Pecas", d.totalGrupo.peca.saida_externa],
-      ["Entrou de fora (unidades)", d.total.entrada_externa],
-      ["  Veiculos", d.totalGrupo.veiculo.entrada_externa], ["  Pecas", d.totalGrupo.peca.entrada_externa],
-      ["Transferencias enviadas (un.)", d.total.transf_enviada], ["Transferencias recebidas (un.)", d.total.transf_recebida],
-      ["Pedidos expedidos", d.pedidosExpedidos],
-      ["Lancamentos", d.lancamentos], ["Estornos", d.estornos], ["Recebimentos recusados", d.recusas],
-      ["Vendas SAC (R$)", reais(d.vendasCentavos)], ["Garantias SAC (R$)", reais(d.garantiaCentavos)],
-      ["Vendas - garantias (R$)", reais(d.vendasCentavos - d.garantiaCentavos)], [],
-      ["Unidades liquidas (estorno desconta). Transferencia entre armazens e interna: nao entra em saiu/entrou de fora."],
-      ["Planilha de referencia, editavel - a fonte oficial e o sistema."]
+    var conf = r.confiabilidade;
+    var cabCeo = [
+      ["Fechamento Executivo (CEO) - Painel scooter", ""],
+      ["Periodo / filtro", r.periodo],
+      ["Gerado em", new Date().toLocaleString("pt-BR")],
+      ["Status de confiabilidade", conf ? conf.statusTexto : "-"]
     ];
-    abas["Por tipo"] = [["Tipo", "Lancamentos", "Saiu para fora", "Veiculos", "Pecas", "Entrou de fora", "Enviado ao outro armazem", "Recebido do outro armazem"]]
+    if (r.truncado) {
+      cabCeo.push(["ATENCAO: DADOS TRUNCADOS", "Esta consulta atingiu o limite de 2.000 lancamentos. Filtre por armazem ou reduza o periodo."]);
+    } else if (r.comparacaoTruncada) {
+      cabCeo.push(["AVISO COMPARACAO", "O periodo anterior atingiu 2.000 lancamentos; variacoes MoM% podem estar incompletas."]);
+    }
+    cabCeo.push([]);
+    cabCeo.push(["Indicador Executivo", "Valor"]);
+    cabCeo.push(["Volume total da empresa (entradas + saidas externas)", volumeTotalExterno(d.total)]);
+    cabCeo.push(["Saidas da empresa (unidades)", d.total.saida_externa]);
+    cabCeo.push(["  Veiculos", d.totalGrupo.veiculo.saida_externa]);
+    cabCeo.push(["  Pecas", d.totalGrupo.peca.saida_externa]);
+    cabCeo.push(["Entradas na empresa (unidades)", d.total.entrada_externa]);
+    cabCeo.push(["  Veiculos", d.totalGrupo.veiculo.entrada_externa]);
+    cabCeo.push(["  Pecas", d.totalGrupo.peca.entrada_externa]);
+    cabCeo.push(["Transferencias enviadas (un.)", d.total.transf_enviada]);
+    cabCeo.push(["Transferencias recebidas (un.)", d.total.transf_recebida]);
+    cabCeo.push(["Pedidos expedidos", d.pedidosExpedidos]);
+    cabCeo.push(["Expedicao - Em caixa / Montado", d.caixa + " / " + d.montado]);
+    cabCeo.push(["Containers descarregados / unidades", d.totalContainers + " / " + d.unidadesContainers]);
+    cabCeo.push(["Paletes expedidos", d.totalPaletes]);
+    cabCeo.push(["Vendas SAC brutas (R$)", reais(d.vendasCentavos)]);
+    cabCeo.push(["Devolucoes SAC (R$)", reais(d.devolucoesVendaCentavos)]);
+    cabCeo.push(["Vendas SAC liquidas (R$)", reais(d.vendasLiquidasCentavos)]);
+    cabCeo.push(["Garantias SAC (R$)", reais(d.garantiaCentavos)]);
+    cabCeo.push(["Garantias SAC sem valor (qtd)", d.garantiasSemValor]);
+    cabCeo.push(["SAC: vendas liquidas - garantias (R$)", reais(d.vendasLiquidasCentavos - d.garantiaCentavos)]);
+    cabCeo.push(["Assistencia Tecnica - reparos pagos (R$)", reais(d.assistenciaPagoCentavos)]);
+    cabCeo.push(["Veiculos em desmontagem (interno)", d.desmontagens]);
+    cabCeo.push(["Lancamentos validos", d.lancamentosValidos]);
+    cabCeo.push(["Estornos / taxa", d.estornos + " (" + taxaTexto(d.estornos, d.lancamentosValidos) + ")"]);
+    cabCeo.push(["Recebimentos recusados", d.recusas]);
+    cabCeo.push(["Divergencias de quantidade", d.divergencias]);
+    if (conf && conf.itens) {
+      cabCeo.push([]);
+      cabCeo.push(["Auditoria Pre-Apresentacao", "Detalhe"]);
+      conf.itens.forEach(function (it) { cabCeo.push([it.rotulo, it.detalhe]); });
+    }
+    abas["Fechamento CEO"] = cabCeo;
+
+    var semFechPorArm = {};
+    (diasSemFechamentoAtual || []).forEach(function (x) {
+      semFechPorArm[x.armazem] = (semFechPorArm[x.armazem] || 0) + 1;
+    });
+    var armazensComp = CODIGOS_ARMAZENS.filter(function (c) { return d.porArmazem[c]; });
+    abas["Comparativo Armazens"] = [[
+      "Armazem", "Saidas", "% Saidas", "Var. Saidas vs Anterior", "Entradas",
+      "Transf. Recebidas", "Transf. Enviadas", "Volume Movimentado", "Pedidos",
+      "Un./Pedido", "Caixa", "Montado", "Paletes", "Taxa Estorno", "Dias s/ Fechamento"
+    ]].concat(armazensComp.map(function (c) {
+      var b = d.porArmazem[c];
+      var m = d.porArmazemMeta[c] || { lancamentosValidos: 0, estornos: 0, pedidosExpedidos: 0, caixa: 0, montado: 0, paletes: 0 };
+      var antS = comp && !comp.semBase && comp.porArmazem && comp.porArmazem[c] ? comp.porArmazem[c].saida_externa : null;
+      var varS = antS != null && antS > 0 ? Math.round(((b.saida_externa - antS) / antS) * 100) + "%" : "-";
+      var unPed = m.pedidosExpedidos ? Math.round((b.saida_externa / m.pedidosExpedidos) * 10) / 10 : 0;
+      return [
+        c, b.saida_externa, pct(b.saida_externa, d.total.saida_externa) + "%", varS,
+        b.entrada_externa, b.transf_recebida, b.transf_enviada, volumeMovimentadoArmazem(b),
+        m.pedidosExpedidos, unPed, m.caixa, m.montado, m.paletes,
+        taxaTexto(m.estornos, m.lancamentosValidos), semFechPorArm[c] || 0
+      ];
+    }));
+
+    var topModelos = Object.keys(d.modelosSaida || {}).map(function (k) { return d.modelosSaida[k]; })
+      .filter(function (x) { return x.qtd > 0; })
+      .sort(function (a, b) { return b.qtd - a.qtd; });
+    if (topModelos.length) {
+      abas["Top Modelos"] = [["Modelo / Descricao", "Categoria", "Unidades", "% Saidas", "Caixa", "Montado"]]
+        .concat(topModelos.map(function (x) {
+          return [x.descricao, rotuloCategoria(x.categoria), x.qtd, pct(x.qtd, d.total.saida_externa) + "%", x.caixa, x.montado];
+        }));
+    }
+
+    abas["Por tipo"] = [["Tipo", "Lancamentos", "Saidas", "Veiculos", "Pecas", "Entradas", "Enviado (transf.)", "Recebido (transf.)"]]
       .concat(Object.keys(d.porFluxo).map(function (f) {
         var x = d.porFluxo[f];
         return [rotuloFluxo(f), x.lancamentos, x.balanco.saida_externa, x.grupo.veiculo.saida_externa, x.grupo.peca.saida_externa,
           x.balanco.entrada_externa, x.balanco.transf_enviada, x.balanco.transf_recebida];
       }));
-    abas["Balanco"] = [["Armazem", "Entrou de fora", "Recebido do outro armazem", "Enviado ao outro armazem", "Saiu para fora", "Saiu - veiculos", "Saiu - pecas"]]
+    abas["Balanco"] = [["Armazem", "Entradas", "Saidas", "Recebido (transf.)", "Enviado (transf.)", "Volume movimentado", "Saidas - veiculos", "Saidas - pecas"]]
       .concat(Object.keys(d.porArmazem).sort().map(function (a) {
         var b = d.porArmazem[a], g = d.porArmazemGrupo[a] || novoBalancoPorGrupo();
-        return [a, b.entrada_externa, b.transf_recebida, b.transf_enviada, b.saida_externa, g.veiculo.saida_externa, g.peca.saida_externa];
+        return [a, b.entrada_externa, b.saida_externa, b.transf_recebida, b.transf_enviada, volumeMovimentadoArmazem(b), g.veiculo.saida_externa, g.peca.saida_externa];
       }));
-    abas["Por dia"] = [["Data", "Dia", "Saiu para fora", "Entrou de fora"]].concat(Object.keys(d.porDia).sort().map(function (dia) {
-      return [formatarData(dia), NOMES_SEMANA.pt[new Date(dia + "T12:00:00").getDay()], d.porDia[dia].saida, d.porDia[dia].entrada];
+    abas["Por dia"] = [["Data", "Dia", "Saidas", "Entradas", "Volume externo"]].concat(Object.keys(d.porDia).sort().map(function (dia) {
+      return [formatarData(dia), NOMES_SEMANA.pt[new Date(dia + "T12:00:00").getDay()], d.porDia[dia].saida, d.porDia[dia].entrada, d.porDia[dia].saida + d.porDia[dia].entrada];
     }));
-    abas["Categorias"] = [["Categoria", "Saiu para fora"]].concat(Object.keys(d.categoriasSaida).map(function (c) { return [c, d.categoriasSaida[c]]; }));
+    abas["Categorias"] = [["Categoria", "Saidas"]].concat(Object.keys(d.categoriasSaida).map(function (c) { return [c, d.categoriasSaida[c]]; }));
     if (sac && sac.temDados) {
-      abas["SAC por mes"] = [["Mes", "Vendas (R$)", "Garantias (R$)", "Vendas - garantias (R$)", "Garantias sem valor", "Cortesias (un.)"]].concat(Object.keys(sac.porMes).sort().map(function (m) {
+      abas["SAC por mes"] = [["Mes", "Vendas liquidas (R$)", "Devolucoes (R$)", "Garantias (R$)", "Vendas - garantias (R$)", "Garantias sem valor", "Cortesias (un.)"]].concat(Object.keys(sac.porMes).sort().map(function (m) {
         var l = sac.porMes[m];
-        return [formatarMes(m), reais(l.vendas), reais(l.garantias), reais(l.vendas - l.garantias), l.semValor, l.cortesias || 0];
+        return [formatarMes(m), reais(l.vendas), reais(l.devolucoes || 0), reais(l.garantias), reais(l.vendas - l.garantias), l.semValor, l.cortesias || 0];
       }));
       var itens = [["Tipo", "Item", "Categoria", "Quantidade", "Valor (R$)", "Valor estimado?"]];
       [["Garantia", sac.garantiaPorItem], ["Venda", sac.vendaPorItem]].forEach(function (par) {
@@ -4749,6 +5344,15 @@
           });
       });
       abas["SAC por item"] = itens;
+    }
+    if (ultimosGruposConferirCache && ultimosGruposConferirCache.length) {
+      var linConf = [["Armazem", "Data", "Ponto para conferir"]];
+      ultimosGruposConferirCache.forEach(function (g) {
+        g.pontos.forEach(function (p) {
+          linConf.push([g.armazem, formatarData(g.data), p.replace(/<[^>]+>/g, "")]);
+        });
+      });
+      abas["Pontos de Conferencia"] = linConf;
     }
     if (diasSemFechamentoAtual) {
       abas["Dias sem fechamento"] = [["Data", "Armazem", "Tipo", "Lancamentos"]].concat(diasSemFechamentoAtual.map(function (x) {
@@ -4858,7 +5462,7 @@
   function deltaTexto(atual, anterior, rotulo) {
     if (anterior == null) return "";
     var titulo = ' title="' + (rotulo ? escaparHtml(rotulo) + ":" : t("deltaTitulo")) + " " + anterior + '"';
-    if (anterior === 0) return atual > 0 ? ' <span class="tile-delta"' + titulo + '>▲</span>' : "";
+    if (anterior === 0) return atual > 0 ? ' <span class="tile-delta"' + titulo + '>▲ ' + escaparHtml(t("deltaAntesZero")) + "</span>" : "";
     var pct = Math.round(((atual - anterior) / anterior) * 100);
     if (pct === 0) return "";
     return ' <span class="tile-delta"' + titulo + '>' + (pct > 0 ? "▲" : "▼") + " " + Math.abs(pct) + "% " + escaparHtml(rotulo || t("deltaVsAnterior")) + "</span>";
@@ -4875,20 +5479,6 @@
     reparo_externo: "kpiSaidaReparo",
     assistencia: "kpiSaidaAssistencia"
   };
-
-  function kpiHtml(opcoes) {
-    // A nota (ex.: "nao conta envio entre A4 e B2") vai no "?" do rotulo.
-    return '<div class="kpi kpi-' + opcoes.tom + '">' +
-      '<div class="kpi-rotulo">' + opcoes.rotulo +
-      (opcoes.nota ? ' <span class="info" tabindex="0" title="' + escaparHtml(opcoes.nota) + '">?</span>' : "") + '</div>' +
-      '<div class="kpi-valor">' + formatarNumero(opcoes.valor) +
-      (opcoes.unidade ? ' <span class="kpi-unidade">' + opcoes.unidade + '</span>' : "") + '</div>' +
-      (opcoes.delta ? '<div>' + opcoes.delta + '</div>' : "") +
-      (opcoes.divisao || "") +
-      (opcoes.armazens || "") +
-      (opcoes.sub ? '<div class="kpi-sub">' + opcoes.sub + '</div>' : "") +
-      '</div>';
-  }
 
   // "A4 120 · B2 51" - so com o filtro em Todos e quando os dois armazens
   // tem movimento no periodo. Cada chip filtra por aquele armazem.
@@ -4908,16 +5498,10 @@
     return porGrupo && porGrupo.veiculo[classe] !== 0 && porGrupo.peca[classe] !== 0;
   }
 
-  function divisaoHtml(porGrupo, classe) {
-    if (!temDoisGrupos(porGrupo, classe)) return "";
-    return '<div class="kpi-divisao"><span>' + t("grupoVeiculos") + " <strong>" + formatarNumero(porGrupo.veiculo[classe]) + "</strong></span>" +
-      '<span title="' + t("grupoPecasTitulo") + '">' + t("grupoPecas") + " <strong>" + formatarNumero(porGrupo.peca[classe]) + "</strong></span></div>";
-  }
-
   function divisaoCelula(porGrupo, classe) {
     if (!temDoisGrupos(porGrupo, classe)) return "";
-    return '<span class="divisao" title="' + t("grupoPecasTitulo") + '">' + t("grupoVeiculosCurto") + " " + porGrupo.veiculo[classe] +
-      " &middot; " + t("grupoPecasCurto") + " " + porGrupo.peca[classe] + "</span>";
+    return '<span class="divisao" title="' + t("grupoPecasTitulo") + '">' + t("grupoVeiculosCurto") + " " + formatarNumero(porGrupo.veiculo[classe]) +
+      " &middot; " + t("grupoPecasCurto") + " " + formatarNumero(porGrupo.peca[classe]) + "</span>";
   }
 
   // Um quadro por tipo de lancamento na aba Todos: separa o que e Saida de
@@ -4951,12 +5535,14 @@
       ], sa.lancamentos));
     }
     var sac = f("sac");
-    if (sac.lancamentos) {
+    if (sac.lancamentos || d.desmontagens) {
       cards.push(cardFluxoHtml("sac", t("fluxoSacSaiu"), sac.balanco.saida_externa, [
         [t("fluxoSacDevolucoes"), sac.balanco.entrada_externa],
-        [t("secVendasSac"), formatarMoeda(d.vendasCentavos)],
-        [t("secGarantiasSac"), formatarMoeda(d.garantiaCentavos)],
-        d.cortesias ? [t("sacCortesias"), d.cortesias] : null
+        [t("secVendasSac"), formatarMoeda(d.vendasLiquidasCentavos)],
+        d.devolucoesVendaCentavos ? [t("secDevolucoesSac"), formatarMoeda(d.devolucoesVendaCentavos)] : null,
+        [t("secGarantiasSac"), formatarMoeda(d.garantiaCentavos) + (d.garantiasSemValor ? " (+" + d.garantiasSemValor + ")" : "")],
+        d.cortesias ? [t("sacCortesias"), d.cortesias] : null,
+        d.desmontagens ? [t("secDesmontagens"), d.desmontagens] : null
       ], sac.lancamentos));
     }
     var mo = f("peca_montagem");
@@ -4967,8 +5553,20 @@
         mo.balanco.entrada_externa ? [t("kpiEntrada"), mo.balanco.entrada_externa] : null
       ], mo.lancamentos));
     }
-    var re = f("reparo_externo");
     var armazem = document.getElementById("filtro-armazem").value;
+    var as = f("assistencia");
+    var abertasAs = (ultimasAssistenciasAbertasCache || []).filter(function (x) { return !armazem || x.armazem_codigo === armazem; }).length;
+    if (as.lancamentos || abertasAs) {
+      var resAs = d.assistenciaResultados;
+      var temResAs = resAs.reparado || resAs.sem_reparo || resAs.trocado;
+      cards.push(cardFluxoHtml("assistencia", t("fluxoAssistenciaSaida"), as.balanco.saida_externa, [
+        [t("kpiEntrada"), as.balanco.entrada_externa],
+        d.assistenciaPagoCentavos ? [t("fluxoAssistenciaPago"), formatarMoeda(d.assistenciaPagoCentavos)] : null,
+        temResAs ? [t("fluxoAssistenciaDesfecho"), resAs.reparado + " / " + resAs.sem_reparo + " / " + resAs.trocado] : null,
+        [t("fluxoAssistenciaAberto"), abertasAs]
+      ], as.lancamentos));
+    }
+    var re = f("reparo_externo");
     var abertos = (ultimosReparosAbertosCache || []).filter(function (x) { return !armazem || x.armazem_codigo === armazem; }).length;
     if (re.lancamentos || abertos) {
       cards.push(cardFluxoHtml("reparo_externo", t("fluxoReparoEnviado"), re.balanco.saida_externa, [
@@ -4994,107 +5592,133 @@
     });
   }
 
-  function construirKpis(d, comparacao, pendentes) {
-    var semTransferencia = abaAtual === "reparo_externo" || abaAtual === "assistencia";
-    var cartoes = [];
-
-    var subSaida = "";
-    if (abaAtual === "") {
-      subSaida = ["saida_armazem", "sac", "peca_montagem", "reparo_externo", "assistencia"]
-        .filter(function (f) { return d.saidaPorFluxo[f]; })
-        .map(function (f) { return rotuloFluxo(f) + " <strong>" + d.saidaPorFluxo[f] + "</strong>"; })
-        .join(" &middot; ");
-    } else if (abaAtual === "saida_armazem" || abaAtual === "peca_montagem") {
-      if (d.montado || d.caixa) {
-        subSaida = t("montagemCaixa") + " <strong>" + d.caixa + "</strong> &middot; " +
-          t("montagemMontado") + " <strong>" + d.montado + "</strong>";
-      }
-    }
-    cartoes.push(kpiHtml({
-      tom: "saida",
-      rotulo: t(ROTULO_SAIDA_POR_ABA[abaAtual]),
-      valor: d.total.saida_externa,
-      unidade: unidadesTexto(d.total.saida_externa),
-      delta: deltaDe(comparacao, "saida_externa", d.total.saida_externa),
-      divisao: divisaoHtml(d.totalGrupo, "saida_externa"),
-      armazens: porArmazemHtml(d, "saida_externa"),
-      sub: subSaida,
-      nota: semTransferencia ? "" : t("kpiSaidaNota")
-    }));
-
-    if (abaAtual === "saida_armazem") {
-      var subPedidos = abaAtual === "" && (d.montado || d.caixa)
-        ? t("montagemCaixa") + " <strong>" + d.caixa + "</strong> &middot; " + t("montagemMontado") + " <strong>" + d.montado + "</strong>"
-        : "";
-      cartoes.push(kpiHtml({
-        tom: "pedidos",
-        rotulo: t("kpiPedidos"),
-        valor: d.pedidosExpedidos,
-        sub: subPedidos,
-        nota: t("kpiPedidosNota")
-      }));
-    }
-
-    cartoes.push(kpiHtml({
-      tom: "entrada",
-      rotulo: t(abaAtual === "reparo_externo" ? "kpiEntradaReparo" : "kpiEntrada"),
-      valor: d.total.entrada_externa,
-      unidade: unidadesTexto(d.total.entrada_externa),
-      delta: deltaDe(comparacao, "entrada_externa", d.total.entrada_externa),
-      divisao: divisaoHtml(d.totalGrupo, "entrada_externa"),
-      armazens: porArmazemHtml(d, "entrada_externa"),
-      nota: semTransferencia ? "" : t("kpiEntradaNota")
-    }));
-
-    if (!semTransferencia) {
-      var emTransito = pendentesNoFiltro(pendentes).length;
-      cartoes.push(kpiHtml({
-        tom: "interno",
-        rotulo: t("kpiTransferencias"),
-        valor: d.total.transf_enviada,
-        unidade: t("kpiTransferenciasUnidade"),
-        armazens: porArmazemHtml(d, "transf_enviada"),
-        sub: t("kpiTransferenciasRecebidas") + " <strong>" + d.total.transf_recebida + "</strong>" +
-          (emTransito ? ' &middot; <span class="texto-aviso">' + t("kpiTransferenciasTransito") + " <strong>" + emTransito + "</strong></span>" : ""),
-        nota: t("kpiTransferenciasNota")
-      }));
-    }
-    return cartoes.join("");
+  // Volume total: na empresa soma apenas entradas + saidas externas (nunca
+  // duplica transferencias internas); na linha de cada armazem soma todo o
+  // volume que passou por aquele galpao (entradas, saidas e transferencias).
+  function volumeTotalExterno(balanco) {
+    if (!balanco) return 0;
+    return (balanco.entrada_externa || 0) + (balanco.saida_externa || 0);
   }
 
-  // Faixa de controle (topo): os mesmos numeros de construirKpis, grandes e
-  // sem o detalhe (que fica no "Detalhar o periodo"). O quarto numero, o que
-  // cobrar, vem de renderizarAtencao (atualizarTilePendencias).
+  function volumeMovimentadoArmazem(balanco) {
+    if (!balanco) return 0;
+    return (balanco.entrada_externa || 0) + (balanco.saida_externa || 0) +
+      (balanco.transf_recebida || 0) + (balanco.transf_enviada || 0);
+  }
+
+  function barraVolumeHtml(saida, entrada, transf, max) {
+    var s = Math.max(0, saida || 0);
+    var e = Math.max(0, entrada || 0);
+    var tr = Math.max(0, transf || 0);
+    var total = s + e + tr;
+    if (!total || !max) return "";
+    var p = function (v) { return Math.min(100, Math.round((v / max) * 1000) / 10); };
+    return '<div class="barra-volume" aria-hidden="true">' +
+      (s ? '<span class="seg-saida" style="width:' + p(s) + '%"></span>' : "") +
+      (e ? '<span class="seg-entrada" style="width:' + p(e) + '%"></span>' : "") +
+      (tr ? '<span class="seg-transf" style="width:' + p(tr) + '%"></span>' : "") +
+      "</div>";
+  }
+
+  function deltaVolumeDe(comparacao, atual) {
+    if (!comparacao || comparacao.semBase) return "";
+    var rotulo = comparacao.periodo
+      ? t("deltaVs") + " " + periodoCurto(comparacao.periodo.dataInicio, comparacao.periodo.dataFim)
+      : null;
+    return deltaTexto(atual, volumeTotalExterno(comparacao.total), rotulo);
+  }
+
+  function divisaoCompacta(porGrupo, classe) {
+    if (!temDoisGrupos(porGrupo, classe)) return "";
+    return t("grupoVeiculosCurto") + " <strong>" + formatarNumero(porGrupo.veiculo[classe]) + "</strong> &middot; " +
+      t("grupoPecasCurto") + " <strong>" + formatarNumero(porGrupo.peca[classe]) + "</strong>";
+  }
+
+  // Faixa de controle (topo): numeros principais grandes e claros, sem
+  // duplicacao abaixo. O tile "Para cobrar" e preenchido por renderizarAtencao.
   function tileControle(opcoes) {
     return '<div class="tile tile-' + opcoes.tom + '"' + (opcoes.id ? ' id="' + opcoes.id + '"' : "") + '>' +
-      '<div class="tile-rotulo">' + opcoes.rotulo + "</div>" +
+      '<div class="tile-rotulo">' + opcoes.rotulo +
+      (opcoes.nota ? ' <span class="info" tabindex="0" title="' + escaparHtml(opcoes.nota) + '">?</span>' : "") + "</div>" +
       '<div class="tile-valor">' + opcoes.valor + "</div>" +
       '<div class="tile-sub">' + (opcoes.sub || "&nbsp;") + "</div>" +
+      (opcoes.detalhe ? '<div class="tile-detalhe' + (opcoes.detalheClasse ? " " + opcoes.detalheClasse : "") + '">' + opcoes.detalhe + "</div>" : "") +
       (opcoes.armazens || "") + "</div>";
   }
 
   function construirFaixaControle(d, comparacao, pendentes) {
     var semTransferencia = abaAtual === "reparo_externo" || abaAtual === "assistencia";
+    var armazemFiltro = document.getElementById("filtro-armazem").value || "";
+    var volExterno = volumeTotalExterno(d.total);
+    var volArmazem = volumeMovimentadoArmazem(d.total);
+    var transfTotalArmazem = (d.total.transf_enviada || 0) + (d.total.transf_recebida || 0);
+    var deltaVol = deltaVolumeDe(comparacao, volExterno);
+    var subVol = deltaVol || preencher(t("faixaVolumeSub"), {
+      saidas: formatarNumero(d.total.saida_externa),
+      entradas: formatarNumero(d.total.entrada_externa)
+    });
+    var detalheVol = "";
+    if (armazemFiltro && !semTransferencia && transfTotalArmazem > 0) {
+      detalheVol = preencher(t("faixaVolumeComTransf"), { n: formatarNumero(volArmazem) });
+    } else if (deltaVol) {
+      detalheVol = preencher(t("faixaVolumeSub"), {
+        saidas: formatarNumero(d.total.saida_externa),
+        entradas: formatarNumero(d.total.entrada_externa)
+      });
+    }
+    var detalheEntrada = "";
+    var detalheEntradaClasse = "";
+    if (armazemFiltro && !semTransferencia && d.total.transf_recebida > 0) {
+      detalheEntrada = preencher(t("faixaRecebidoInterno"), { n: formatarNumero(d.total.transf_recebida) });
+      detalheEntradaClasse = "aviso-interno";
+    } else {
+      detalheEntrada = divisaoCompacta(d.totalGrupo, "entrada_externa");
+    }
     var tiles = [
       tileControle({
-        tom: "saida", rotulo: t(abaAtual ? ROTULO_SAIDA_POR_ABA[abaAtual] : "faixaSaiuTodos"), valor: formatarNumero(d.total.saida_externa),
+        tom: "saida",
+        rotulo: t(abaAtual ? ROTULO_SAIDA_POR_ABA[abaAtual] : "faixaSaiuTodos"),
+        nota: semTransferencia ? "" : t("kpiSaidaNota"),
+        valor: formatarNumero(d.total.saida_externa),
         sub: deltaDe(comparacao, "saida_externa", d.total.saida_externa) || unidadesTexto(d.total.saida_externa),
+        detalhe: divisaoCompacta(d.totalGrupo, "saida_externa"),
         armazens: porArmazemHtml(d, "saida_externa")
       }),
       tileControle({
-        tom: "entrada", rotulo: t(abaAtual === "reparo_externo" ? "kpiEntradaReparo" : "kpiEntrada"),
+        tom: "entrada",
+        rotulo: t(abaAtual === "reparo_externo" ? "kpiEntradaReparo" : "kpiEntrada"),
+        nota: semTransferencia ? "" : t("kpiEntradaNota"),
         valor: formatarNumero(d.total.entrada_externa),
         sub: deltaDe(comparacao, "entrada_externa", d.total.entrada_externa) || unidadesTexto(d.total.entrada_externa),
+        detalhe: detalheEntrada,
+        detalheClasse: detalheEntradaClasse,
         armazens: porArmazemHtml(d, "entrada_externa")
+      }),
+      tileControle({
+        tom: "volume",
+        rotulo: t("faixaVolumeTotal"),
+        nota: t("faixaVolumeNota"),
+        valor: formatarNumero(volExterno),
+        sub: subVol,
+        detalhe: detalheVol
       })
     ];
     if (!semTransferencia) {
       var emTransito = pendentesNoFiltro(pendentes).length;
       tiles.push(tileControle({
-        tom: "interno", rotulo: t("kpiTransferencias"), valor: formatarNumero(d.total.transf_enviada),
-        sub: emTransito
-          ? '<span class="texto-aviso">' + t("kpiTransferenciasTransito") + " <strong>" + emTransito + "</strong></span>"
-          : t("kpiTransferenciasRecebidas") + " <strong>" + d.total.transf_recebida + "</strong>",
+        tom: "interno",
+        rotulo: t("kpiTransferencias"),
+        nota: t("kpiTransferenciasNota"),
+        // Num armazem so, "enviadas" escondia o que ele recebeu (RECIFE recebe
+        // tudo por transferencia e aparecia 0) - ai soma as duas direcoes.
+        valor: formatarNumero(armazemFiltro ? transfTotalArmazem : d.total.transf_enviada),
+        sub: armazemFiltro
+          ? formatarNumero(d.total.transf_recebida) + " " + t("kpiTransferenciasRecebidas") + " &middot; " +
+            formatarNumero(d.total.transf_enviada) + " " + t("kpiTransferenciasEnviadas")
+          : "",
+        detalhe: emTransito
+          ? '<span class="texto-aviso"><strong>' + emTransito + "</strong> " + t("kpiTransferenciasTransito") + "</span>"
+          : "",
         armazens: porArmazemHtml(d, "transf_enviada")
       }));
     }
@@ -5112,64 +5736,150 @@
       : t("faixaPendenciasOk");
   }
 
-  // Linha discreta abaixo dos numeros principais: quantidade de lancamentos,
-  // correcoes e (no SAC) valores. Antes eram tiles do mesmo tamanho dos
-  // numeros de movimento, disputando atencao com eles.
+  // Frase curta em linguagem natural resumindo o periodo (empresa ou armazem).
+  function construirResumoHumano(d, armazemFiltro) {
+    var un = function (n) { return "<strong>" + formatarNumero(n) + " " + unidadesTexto(n) + "</strong>"; };
+    var volExt = volumeTotalExterno(d.total);
+    var volArmazem = volumeMovimentadoArmazem(d.total);
+    if (!d.lancamentos || (!volExt && !d.total.transf_enviada && !d.total.transf_recebida)) {
+      return t("resumoHumanoSemDados");
+    }
+    if (armazemFiltro) {
+      var transfArmazem = (d.total.transf_recebida || 0) + (d.total.transf_enviada || 0);
+      var parteTransf = transfArmazem > 0
+        ? preencher(t("resumoHumanoArmazemTransf"), {
+            transf: un(transfArmazem),
+            rec: formatarNumero(d.total.transf_recebida || 0),
+            env: formatarNumero(d.total.transf_enviada || 0)
+          })
+        : "";
+      return preencher(t("resumoHumanoArmazem"), {
+        armazem: "<strong>" + escaparHtml(armazemFiltro) + "</strong>",
+        saidas: un(d.total.saida_externa),
+        entradas: un(d.total.entrada_externa),
+        transf: parteTransf,
+        volume: un(volArmazem)
+      });
+    }
+    var transfEmpresa = d.total.transf_enviada > 0
+      ? preencher(t("resumoHumanoEmpresaTransf"), { n: un(d.total.transf_enviada) })
+      : "";
+    var liderTexto = "";
+    var comSaida = CODIGOS_ARMAZENS.filter(function (c) { return d.porArmazem[c] && d.porArmazem[c].saida_externa > 0; });
+    if (d.total.saida_externa >= 20 && comSaida.length > 1) {
+      var lider = comSaida.reduce(function (a, b) {
+        return d.porArmazem[b].saida_externa > d.porArmazem[a].saida_externa ? b : a;
+      });
+      liderTexto = preencher(t("resumoHumanoLider"), {
+        armazem: "<strong>" + lider + "</strong>",
+        pct: pct(d.porArmazem[lider].saida_externa, d.total.saida_externa)
+      });
+    }
+    return preencher(t("resumoHumanoEmpresa"), {
+      volume: un(volExt),
+      saidas: un(d.total.saida_externa),
+      entradas: un(d.total.entrada_externa),
+      transf: transfEmpresa,
+      lider: liderTexto
+    });
+  }
+
+  // Linha discreta no Resumo do periodo: lancamentos, pedidos, montagem,
+  // correcoes e (no SAC) valores.
   function construirFaixaSecundaria(d) {
     var itens = [
-      "<span>" + t("secLancamentos") + " <strong>" + d.lancamentos + "</strong></span>"
+      "<span>" + t("secLancamentos") + " <strong>" + formatarNumero(d.lancamentos) + "</strong></span>"
     ];
-    var taxa = d.lancamentos ? Math.round((d.estornos / d.lancamentos) * 1000) / 10 : 0;
+    if (d.pedidosExpedidos > 0 && (abaAtual === "" || abaAtual === "saida_armazem")) {
+      itens.push("<span>" + t("kpiPedidos") + " <strong>" + formatarNumero(d.pedidosExpedidos) + "</strong></span>");
+    }
+    if ((d.caixa || d.montado) && (abaAtual === "" || abaAtual === "saida_armazem" || abaAtual === "peca_montagem")) {
+      itens.push("<span>" + t("montagemCaixa") + " <strong>" + formatarNumero(d.caixa) + "</strong> &middot; " +
+        t("montagemMontado") + " <strong>" + formatarNumero(d.montado) + "</strong></span>");
+    }
+    var baseTaxa = d.lancamentosValidos || d.lancamentos;
+    var taxa = baseTaxa ? Math.round((d.estornos / baseTaxa) * 1000) / 10 : 0;
     itens.push('<span class="' + (d.estornos ? "texto-erro" : "") + '">' + t("secEstornos") + " <strong>" + d.estornos +
       "</strong>" + (d.estornos ? " (" + String(taxa).replace(".", ",") + "%)" : "") + "</span>");
     if (abaAtual !== "reparo_externo") {
       itens.push('<span class="' + (d.recusas ? "texto-aviso" : "") + '">' + t("secRecusas") + " <strong>" + d.recusas + "</strong></span>");
     }
     if (abaAtual === "sac") {
-      itens.push("<span>" + t("secVendasSac") + " <strong>" + formatarMoeda(d.vendasCentavos) + "</strong></span>");
+      itens.push("<span>" + t("secVendasSac") + " <strong>" + formatarMoeda(d.vendasLiquidasCentavos) + "</strong></span>");
+      if (d.devolucoesVendaCentavos) itens.push("<span>" + t("secDevolucoesSac") + " <strong>" + formatarMoeda(d.devolucoesVendaCentavos) + "</strong></span>");
       itens.push("<span>" + t("secGarantiasSac") + " <strong>" + formatarMoeda(d.garantiaCentavos) + "</strong></span>");
+    }
+    if ((abaAtual === "" || abaAtual === "assistencia") && d.assistenciaPagoCentavos) {
+      itens.push("<span>" + t("secAssistenciaPago") + " <strong>" + formatarMoeda(d.assistenciaPagoCentavos) + "</strong></span>");
     }
     return itens.join("");
   }
 
-  // Tabela "Balanco por armazem": as 4 classes lado a lado, uma linha por
-  // armazem e uma linha "Empresa" que so soma o que entrou/saiu de fora -
-  // as colunas de transferencia ficam marcadas como internas nessa linha,
-  // que e justamente o ponto: o que o B2 mandou pro A4 nao e saida da empresa.
+  // Tabela "Comparativo por armazem e volume total": entradas/saidas externas,
+  // transferencias internas e volume total com barra visual proporcional.
+  // Na linha de cada armazem, Volume total soma tudo que passou pelo galpao
+  // (externo + transferencias); na linha Empresa, soma apenas entradas + saidas
+  // externas (transferencia entre armazens e interna e nao duplica o volume).
   function construirBalanco(d) {
-    var semTransferencia = abaAtual === "reparo_externo";
+    var semTransferencia = abaAtual === "reparo_externo" || abaAtual === "assistencia";
+    var legendaTransf = document.getElementById("legenda-balanco-transf");
+    if (legendaTransf) legendaTransf.classList.toggle("escondido", semTransferencia);
     var armazens = CODIGOS_ARMAZENS.filter(function (c) { return d.porArmazem[c]; });
-    if (!armazens.length) return "<p>" + t("semDadosPeriodo") + "</p>";
+    var legenda = document.getElementById("legenda-balanco");
+    if (legenda) legenda.classList.toggle("escondido", !armazens.length);
+    // Sem movimento a frase-resumo logo acima ja diz isso - nao repete aqui.
+    if (!armazens.length) return "";
     var colunas = semTransferencia
-      ? ["entrada_externa", "saida_externa"]
-      : ["entrada_externa", "transf_recebida", "transf_enviada", "saida_externa"];
+      ? ["saida_externa", "entrada_externa"]
+      : ["saida_externa", "entrada_externa", "transf_recebida", "transf_enviada"];
     var rotulos = {
       entrada_externa: t("balancoEntrada"),
+      saida_externa: t("balancoSaida"),
       transf_recebida: t("balancoRecebido"),
-      transf_enviada: t("balancoEnviado"),
-      saida_externa: t("balancoSaida")
+      transf_enviada: t("balancoEnviado")
     };
-    var cab = "<tr><th></th>" + colunas.map(function (c) {
+    // Uma escala so pra todas as barras (inclusive a linha Empresa), senao
+    // barras de tamanhos iguais representariam volumes diferentes.
+    var maxVolArmazem = armazens.reduce(function (m, c) {
+      var b = d.porArmazem[c];
+      return Math.max(m, volumeTotalExterno(b) + (semTransferencia ? 0 : (b.transf_recebida || 0) + (b.transf_enviada || 0)));
+    }, Math.max(1, armazens.length > 1 ? volumeTotalExterno(d.total) : 0));
+    var cab = '<tr class="linha-cabecalho"><th>' + t("colArmazem") + "</th>" + colunas.map(function (c) {
       var interna = c.indexOf("transf_") === 0;
       return '<th class="' + (interna ? "col-interna" : "") + '">' + rotulos[c] + "</th>";
-    }).join("") + "</tr>";
+    }).join("") + "<th>" + t("balancoVolume") + "</th></tr>";
     var linhas = armazens.map(function (codigo) {
       var b = d.porArmazem[codigo];
-      return '<tr><th scope="row">' + codigo + "</th>" + colunas.map(function (c) {
+      var volExt = volumeTotalExterno(b);
+      var volTransf = semTransferencia ? 0 : (b.transf_recebida || 0) + (b.transf_enviada || 0);
+      var volTotal = volExt + volTransf;
+      var subVol = volTransf > 0
+        ? '<span class="volume-sub">' + preencher(t("balancoResumoLinha"), { ext: formatarNumero(volExt), transf: formatarNumero(volTransf) }) + "</span>"
+        : "";
+      return '<tr><th scope="row"><button type="button" class="link-armazem" data-armazem="' + codigo + '" title="' +
+        escaparHtml(t("filtrarArmazem") + " " + codigo) + '">' + codigo + "</button></th>" + colunas.map(function (c) {
         var interna = c.indexOf("transf_") === 0;
-        return '<td class="' + (interna ? "col-interna" : "") + (b[c] ? "" : " zero") + '">' + formatarNumero(b[c]) +
+        var cor = c === "saida_externa" ? "col-saida-num" : c === "entrada_externa" ? "col-entrada-num" : "";
+        return '<td data-label="' + escaparHtml(rotulos[c]) + '" class="' + (interna ? "col-interna" : cor) + (b[c] ? "" : " zero") + '">' + formatarNumero(b[c]) +
           divisaoCelula(d.porArmazemGrupo[codigo], c) + "</td>";
-      }).join("") + "</tr>";
+      }).join("") +
+        '<td data-label="' + escaparHtml(t("balancoVolume")) + '" class="col-volume"><span class="col-volume-valor">' + formatarNumero(volTotal) + "</span>" + subVol +
+        barraVolumeHtml(b.saida_externa, b.entrada_externa, volTransf, maxVolArmazem) + "</td></tr>";
     }).join("");
     if (armazens.length > 1) {
+      var volEmpresa = volumeTotalExterno(d.total);
       linhas += '<tr class="linha-empresa"><th scope="row">' + t("balancoEmpresa") + "</th>" + colunas.map(function (c) {
         if (c.indexOf("transf_") === 0) {
-          return '<td class="col-interna" title="' + t("balancoInternoTitulo") + '">' + t("balancoInterno") + "</td>";
+          return '<td data-label="' + escaparHtml(rotulos[c]) + '" class="col-interna" title="' + t("balancoInternoTitulo") + '">' + t("balancoInterno") + "</td>";
         }
-        return "<td>" + formatarNumero(d.total[c]) + divisaoCelula(d.totalGrupo, c) + "</td>";
-      }).join("") + "</tr>";
+        var cor = c === "saida_externa" ? "col-saida-num" : c === "entrada_externa" ? "col-entrada-num" : "";
+        return '<td data-label="' + escaparHtml(rotulos[c]) + '" class="' + cor + '">' + formatarNumero(d.total[c]) + divisaoCelula(d.totalGrupo, c) + "</td>";
+      }).join("") +
+        '<td data-label="' + escaparHtml(t("balancoVolume")) + '" class="col-volume"><span class="col-volume-valor">' + formatarNumero(volEmpresa) + "</span>" +
+        '<span class="volume-sub">' + t("balancoExternoRotulo") + "</span>" +
+        barraVolumeHtml(d.total.saida_externa, d.total.entrada_externa, 0, maxVolArmazem) + "</td></tr>";
     }
-    return '<div class="balanco-scroll"><table class="tabela-balanco">' + cab + linhas + "</table></div>";
+    return '<div class="balanco-scroll"><table class="tabela-balanco tabela-cartoes">' + cab + linhas + "</table></div>";
   }
 
   // Entrou x saiu de fora por dia - duas barras por dia na mesma escala. So
@@ -5262,15 +5972,275 @@
         return c + " " + formatarNumero(d.porArmazem[c].saida_externa) + un;
       }).join(" · ")));
     }
-    if (d.lancamentos >= 20) {
+    if (d.lancamentosValidos >= 20) {
       var taxa = function (e, l) { return String(Math.round((e / l) * 1000) / 10).replace(".", ",") + "%"; };
-      var detalhe = tf("destCorrecoesDetalhe", { n: formatarNumero(d.estornos), t: formatarNumero(d.lancamentos) });
-      if (comparacao && !comparacao.semBase && comparacao.lancamentos >= 20) {
-        detalhe += " · " + tf("destAntes", { p: taxa(comparacao.estornos, comparacao.lancamentos) });
+      var detalhe = tf("destCorrecoesDetalhe", { n: formatarNumero(d.estornos), t: formatarNumero(d.lancamentosValidos) });
+      if (comparacao && !comparacao.semBase && comparacao.lancamentosValidos >= 20) {
+        detalhe += " · " + tf("destAntes", { p: taxa(comparacao.estornos, comparacao.lancamentosValidos) });
       }
-      itens.push(destaqueHtml(t("destCorrecoes"), taxa(d.estornos, d.lancamentos), detalhe));
+      itens.push(destaqueHtml(t("destCorrecoes"), taxa(d.estornos, d.lancamentosValidos), detalhe));
     }
     return itens.join("");
+  }
+
+  // ---- Fechamento Executivo (CEO): auditoria de confiabilidade + matriz
+  // comparativa entre armazens + Top 10 modelos + financeiro + logistica ----
+  function avaliarConfiabilidadeMensal(ctx) {
+    var nivel = "ok";
+    var elevar = function (novo) {
+      if (novo === "erro" || (novo === "aviso" && nivel === "ok")) nivel = novo;
+    };
+    var itens = [];
+
+    // 1. Completude da consulta (truncamento em 2.000 linhas)
+    if (ctx.truncado) {
+      elevar("erro");
+      itens.push({ nivel: "erro", rotulo: "completude", tipo: "truncado" });
+    } else if (ctx.comparacaoTruncada) {
+      elevar("aviso");
+      itens.push({ nivel: "aviso", rotulo: "completude", tipo: "comp_truncada" });
+    } else {
+      itens.push({ nivel: "ok", rotulo: "completude", tipo: "ok" });
+    }
+
+    // 2. Fechamentos diarios
+    if (ctx.totalDiasFluxo == null) {
+      itens.push({ nivel: "aviso", rotulo: "fechamentos", tipo: "indisp" });
+      elevar("aviso");
+    } else if (ctx.diasAbertos > 0) {
+      var pctFech = ctx.totalDiasFluxo ? Math.round(((ctx.totalDiasFluxo - ctx.diasAbertos) / ctx.totalDiasFluxo) * 100) : 100;
+      var nivFech = ctx.diasAbertos >= 5 || pctFech < 80 ? "erro" : "aviso";
+      elevar(nivFech);
+      itens.push({ nivel: nivFech, rotulo: "fechamentos", tipo: "pendente", abertos: ctx.diasAbertos, total: ctx.totalDiasFluxo, pct: pctFech });
+    } else {
+      itens.push({ nivel: "ok", rotulo: "fechamentos", tipo: "ok", fechados: ctx.totalDiasFluxo, total: ctx.totalDiasFluxo, pct: 100 });
+    }
+
+    // 3. Transferencias pendentes, recusas abertas e divergencias
+    if (ctx.recusasAbertas > 0) {
+      elevar("erro");
+      itens.push({ nivel: "erro", rotulo: "transf", tipo: "aviso" });
+    } else if (ctx.pendentes > 0 || ctx.divergencias > 0) {
+      elevar("aviso");
+      itens.push({ nivel: "aviso", rotulo: "transf", tipo: "aviso" });
+    } else {
+      itens.push({ nivel: "ok", rotulo: "transf", tipo: "ok" });
+    }
+
+    // 4. Pontos para conferir
+    if (ctx.pontosConferir > 0) {
+      elevar("aviso");
+      itens.push({ nivel: "aviso", rotulo: "conferir", tipo: "aviso" });
+    } else {
+      itens.push({ nivel: "ok", rotulo: "conferir", tipo: "ok" });
+    }
+
+    // 5. Sincronizacao / versao dos PCs
+    if (ctx.pcsComProblema > 0) {
+      elevar("aviso");
+      itens.push({ nivel: "aviso", rotulo: "sync", tipo: "aviso" });
+    } else {
+      itens.push({ nivel: "ok", rotulo: "sync", tipo: "ok" });
+    }
+
+    return { nivel: nivel, itens: itens };
+  }
+
+  function renderizarFechamentoCeo(d, comparacao, erros, pendentes, filtrados) {
+    var periodoTexto = textoPeriodoResumo();
+    var elPrint = document.getElementById("ceo-print-cabecalho");
+    if (elPrint) {
+      elPrint.textContent = preencher(t("ceoPrintCabecalho"), {
+        periodo: periodoTexto,
+        data: new Date().toLocaleString(idiomaAtual === "zh" ? "zh-CN" : "pt-BR")
+      });
+    }
+
+    // Contar dias-fluxo distintos com movimento valido para medir % de fechamento
+    var chavesDiaFluxo = {};
+    var hojeIso = dataIso(new Date());
+    (filtrados || []).forEach(function (m) {
+      if (m.estornado_de == null && m.data < hojeIso) chavesDiaFluxo[m.armazem_codigo + "|" + m.fluxo + "|" + m.data] = true;
+    });
+    var totalDiasFluxo = diasSemFechamentoAtual == null ? null : Object.keys(chavesDiaFluxo).length;
+    var diasAbertos = diasSemFechamentoAtual == null ? 0 : diasSemFechamentoAtual.length;
+    var armazemFiltro = document.getElementById("filtro-armazem").value || "";
+    var maisNovaPc = versaoMaisNova(versoesPcs);
+    var pcsComProblema = CODIGOS_ARMAZENS.filter(function (c) {
+      if (armazemFiltro && c !== armazemFiltro) return false;
+      var syncFrio = ARMAZENS_SEM_ALERTA_SYNC.indexOf(c) < 0 && frescor(ultimaSincPorArmazemCache[c]) === "frio";
+      var versaoAtras = maisNovaPc && (!versoesPcs[c] || compararVersao(versoesPcs[c].versao, maisNovaPc) < 0);
+      return syncFrio || versaoAtras;
+    }).length;
+    var pendentesFiltradas = pendentesNoFiltro(pendentes || []).length;
+    var ctxConf = {
+      truncado: !!(ultimosFiltrados && ultimosFiltrados.truncado),
+      comparacaoTruncada: !!(ultimosFiltrados && ultimosFiltrados.comparacaoTruncada),
+      totalDiasFluxo: totalDiasFluxo,
+      diasAbertos: diasAbertos,
+      pendentes: pendentesFiltradas,
+      recusasAbertas: erros ? erros.abertas : 0,
+      divergencias: d.divergencias || 0,
+      pontosConferir: ultimosPontosConferirCache || 0,
+      pcsComProblema: pcsComProblema
+    };
+    var aval = avaliarConfiabilidadeMensal(ctxConf);
+    var statusChave = aval.nivel === "ok" ? "ceoSeloOk" : aval.nivel === "aviso" ? "ceoSeloAviso" : "ceoSeloErro";
+    var itensTraduzidos = aval.itens.map(function (it) {
+      var rot, det;
+      if (it.rotulo === "completude") {
+        rot = t("ceoCheckCompletude");
+        det = it.tipo === "truncado" ? t("ceoCheckCompletudeErro")
+          : it.tipo === "comp_truncada" ? preencher(t("ceoCheckCompletudeCompAviso"), { n: formatarNumero(d.lancamentos) })
+          : preencher(t("ceoCheckCompletudeOk"), { n: formatarNumero(d.lancamentos) });
+      } else if (it.rotulo === "fechamentos") {
+        rot = t("ceoCheckFechamentos");
+        det = it.tipo === "indisp" ? t("ceoCheckFechamentosIndisp")
+          : it.tipo === "pendente" ? preencher(t("ceoCheckFechamentosPendente"), { abertos: it.abertos, pct: it.pct })
+          : preencher(t("ceoCheckFechamentosOk"), { fechados: it.fechados, total: it.total, pct: it.pct });
+      } else if (it.rotulo === "transf") {
+        rot = t("ceoCheckTransf");
+        det = it.tipo === "ok" ? t("ceoCheckTransfOk")
+          : preencher(t("ceoCheckTransfAviso"), { pendentes: ctxConf.pendentes, recusas: ctxConf.recusasAbertas, div: ctxConf.divergencias });
+      } else if (it.rotulo === "conferir") {
+        rot = t("ceoCheckConferir");
+        det = it.tipo === "ok" ? t("ceoCheckConferirOk") : preencher(t("ceoCheckConferirAviso"), { n: ctxConf.pontosConferir });
+      } else {
+        rot = t("ceoCheckSync");
+        det = it.tipo === "ok" ? t("ceoCheckSyncOk") : preencher(t("ceoCheckSyncAviso"), { n: ctxConf.pcsComProblema });
+      }
+      return { nivel: it.nivel, rotulo: rot, detalhe: det };
+    });
+
+    var elSelo = document.getElementById("ceo-selo");
+    if (elSelo) {
+      elSelo.innerHTML = '<div class="ceo-selo ' + aval.nivel + '">' +
+        '<div class="ceo-selo-topo"><span class="ceo-selo-titulo">' + t("ceoSeloTitulo") + '</span>' +
+        '<span class="ceo-selo-status">' + t(statusChave) + "</span></div>" +
+        '<ul class="ceo-checks">' + itensTraduzidos.map(function (x) {
+          return '<li class="ceo-check ' + x.nivel + '"><span class="ceo-check-ponto"></span><div><strong>' +
+            x.rotulo + "</strong><small>" + x.detalhe + "</small></div></li>";
+        }).join("") + "</ul></div>";
+    }
+
+    // Matriz comparativa completa entre armazens
+    var semFechPorArm = {};
+    (diasSemFechamentoAtual || []).forEach(function (x) {
+      semFechPorArm[x.armazem] = (semFechPorArm[x.armazem] || 0) + 1;
+    });
+    var armazens = CODIGOS_ARMAZENS.filter(function (c) { return d.porArmazem[c]; });
+    var elMatriz = document.getElementById("ceo-matriz-armazens");
+    if (elMatriz) {
+      if (!armazens.length) {
+        elMatriz.innerHTML = "<p>" + t("semDadosPeriodo") + "</p>";
+      } else {
+        var rotuloComp = comparacao && comparacao.periodo
+          ? t("deltaVs") + " " + periodoCurto(comparacao.periodo.dataInicio, comparacao.periodo.dataFim)
+          : null;
+        var linhasMat = armazens.map(function (c) {
+          var b = d.porArmazem[c];
+          var m = d.porArmazemMeta[c] || { lancamentosValidos: 0, estornos: 0, pedidosExpedidos: 0, caixa: 0, montado: 0, paletes: 0 };
+          var antS = comparacao && !comparacao.semBase && comparacao.porArmazem && comparacao.porArmazem[c] ? comparacao.porArmazem[c].saida_externa : null;
+          var unPed = m.pedidosExpedidos ? String(Math.round((b.saida_externa / m.pedidosExpedidos) * 10) / 10).replace(".", ",") : "-";
+          var taxaNum = m.lancamentosValidos ? (m.estornos / m.lancamentosValidos) * 100 : 0;
+          var diasAb = semFechPorArm[c] || 0;
+          return '<tr><th scope="row"><button type="button" class="link-armazem" data-armazem="' + c + '">' + c + "</button></th>" +
+            '<td class="col-saida-num"><strong>' + formatarNumero(b.saida_externa) + "</strong>" +
+            (antS != null ? deltaTexto(b.saida_externa, antS, rotuloComp) : "") + "</td>" +
+            "<td>" + pct(b.saida_externa, d.total.saida_externa) + "%</td>" +
+            '<td class="col-entrada-num">' + formatarNumero(b.entrada_externa) + "</td>" +
+            '<td class="col-interna">' + formatarNumero(b.transf_recebida) + " / " + formatarNumero(b.transf_enviada) + "</td>" +
+            "<td><strong>" + formatarNumero(volumeMovimentadoArmazem(b)) + "</strong></td>" +
+            "<td>" + formatarNumero(m.pedidosExpedidos) + "</td>" +
+            "<td>" + unPed + "</td>" +
+            "<td>" + formatarNumero(m.caixa) + " / " + formatarNumero(m.montado) + "</td>" +
+            '<td class="' + (taxaNum >= 5 ? "texto-erro" : "") + '">' + taxaTexto(m.estornos, m.lancamentosValidos) +
+            '<span class="ceo-sub-celula">' + m.estornos + "/" + m.lancamentosValidos + "</span></td>" +
+            '<td class="' + (diasAb ? "texto-aviso" : "zero") + '">' + diasAb + "</td></tr>";
+        }).join("");
+        if (armazens.length > 1) {
+          var unPedEmp = d.pedidosExpedidos ? String(Math.round((d.total.saida_externa / d.pedidosExpedidos) * 10) / 10).replace(".", ",") : "-";
+          linhasMat += '<tr class="linha-empresa"><th scope="row">' + t("balancoEmpresa") + "</th>" +
+            '<td class="col-saida-num">' + formatarNumero(d.total.saida_externa) + (deltaDe(comparacao, "saida_externa", d.total.saida_externa) || "") + "</td>" +
+            "<td>100%</td>" +
+            '<td class="col-entrada-num">' + formatarNumero(d.total.entrada_externa) + "</td>" +
+            '<td class="col-interna">' + t("balancoInterno") + "</td>" +
+            "<td>" + formatarNumero(volumeTotalExterno(d.total)) + '<span class="ceo-sub-celula">' + t("balancoExternoRotulo") + "</span></td>" +
+            "<td>" + formatarNumero(d.pedidosExpedidos) + "</td>" +
+            "<td>" + unPedEmp + "</td>" +
+            "<td>" + formatarNumero(d.caixa) + " / " + formatarNumero(d.montado) + "</td>" +
+            "<td>" + taxaTexto(d.estornos, d.lancamentosValidos) + "</td>" +
+            '<td class="' + (diasAbertos ? "texto-aviso" : "zero") + '">' + diasAbertos + "</td></tr>";
+        }
+        elMatriz.innerHTML = '<div class="balanco-scroll"><table class="tabela-balanco tabela-ceo"><tr>' +
+          "<th>" + t("colArmazem") + "</th><th>" + t("balancoSaida") + "</th><th>" + t("ceoColParticipacao") + "</th>" +
+          "<th>" + t("balancoEntrada") + '</th><th class="col-interna">' + t("evolucaoTransf") + " (R/E)</th>" +
+          "<th>" + t("balancoVolume") + "</th><th>" + t("ceoColPedidos") + "</th><th>" + t("ceoColMediaPedido") + "</th>" +
+          "<th>" + t("ceoColMontagem") + "</th><th>" + t("ceoColTaxaEstorno") + "</th><th>" + t("ceoColSemFechamento") + "</th>" +
+          "</tr>" + linhasMat + "</table></div>";
+      }
+    }
+
+    // Top 10 modelos expedidos
+    var elTop = document.getElementById("ceo-top-modelos");
+    if (elTop) {
+      var top = Object.keys(d.modelosSaida || {}).map(function (k) { return d.modelosSaida[k]; })
+        .filter(function (x) { return x.qtd > 0; })
+        .sort(function (a, b) { return b.qtd - a.qtd; })
+        .slice(0, 10);
+      elTop.innerHTML = top.length ? tabelaHtml(
+        [{ texto: t("ceoColModelo"), item: true }, { texto: t("ceoColQtd") }, { texto: t("ceoColShare") }, { texto: t("ceoColMontagem") }],
+        top.map(function (x) {
+          return '<tr><td class="item">' + escaparHtml(x.descricao) +
+            ' <span class="divisao">' + escaparHtml(rotuloCategoria(x.categoria)) + "</span></td>" +
+            "<td><strong>" + formatarNumero(x.qtd) + "</strong></td>" +
+            "<td>" + pct(x.qtd, d.total.saida_externa) + "%</td>" +
+            "<td>" + (x.caixa || x.montado ? formatarNumero(x.caixa) + " / " + formatarNumero(x.montado) : "-") + "</td></tr>";
+        })
+      ) : "<p>" + t("semDadosPeriodo") + "</p>";
+    }
+
+    // Financeiro e pos-venda consolidado
+    var elFin = document.getElementById("ceo-financeiro");
+    if (elFin) {
+      var resAs = d.assistenciaResultados;
+      var saldoSac = d.vendasLiquidasCentavos - d.garantiaCentavos;
+      var linhasFin = [
+        [t("ceoFinVendasBrutas"), formatarMoeda(d.vendasCentavos), "positivo"],
+        d.devolucoesVendaCentavos ? [t("ceoFinDevolucoes"), "-" + formatarMoeda(d.devolucoesVendaCentavos), "alerta"] : null,
+        [t("ceoFinVendasLiquidas"), formatarMoeda(d.vendasLiquidasCentavos), ""],
+        [t("ceoFinGarantias"), formatarMoeda(d.garantiaCentavos), ""],
+        d.garantiasSemValor ? [t("ceoFinGarantiasSemValor"), formatarNumero(d.garantiasSemValor), "alerta"] : null,
+        [t("ceoFinSaldoSac"), formatarMoeda(saldoSac), saldoSac < 0 ? "negativo" : ""],
+        [t("ceoFinAssistenciaPago"), formatarMoeda(d.assistenciaPagoCentavos), d.assistenciaPagoCentavos ? "positivo" : ""],
+        (resAs.reparado || resAs.sem_reparo || resAs.trocado)
+          ? [t("ceoFinAssistenciaDesfechos"), resAs.reparado + " / " + resAs.sem_reparo + " / " + resAs.trocado, ""]
+          : null,
+        d.desmontagens ? [t("ceoFinDesmontagens"), formatarNumero(d.desmontagens) + " " + t("unidadeAbrev"), ""] : null
+      ].filter(Boolean);
+      elFin.innerHTML = '<dl class="ceo-kpi-lista">' + linhasFin.map(function (p) {
+        return "<dt>" + p[0] + '</dt><dd class="' + p[2] + '">' + p[1] + "</dd>";
+      }).join("") + "</dl>";
+    }
+
+    // Logistica de cargas e paletes
+    var elLog = document.getElementById("ceo-logistica");
+    if (elLog) {
+      var recifeTransito = (ultimosPendentesRecifeCache || []).filter(function (m) {
+        return m.armazem_destino_codigo === "RECIFE";
+      }).reduce(function (s, m) { return s + totalItens(m.itens || []); }, 0);
+      var linhasLog = [
+        [t("ceoLogContainers"), formatarNumero(d.totalContainers), ""],
+        [t("ceoLogUnidadesContainer"), formatarNumero(d.unidadesContainers) + " " + t("unidadeAbrev"), ""],
+        [t("ceoLogPaletes"), formatarNumero(d.totalPaletes), ""],
+        [t("ceoLogRecifeTransito"), formatarNumero(recifeTransito) + " " + t("unidadeAbrev"), recifeTransito ? "alerta" : ""]
+      ];
+      elLog.innerHTML = '<dl class="ceo-kpi-lista">' + linhasLog.map(function (p) {
+        return "<dt>" + p[0] + '</dt><dd class="' + p[2] + '">' + p[1] + "</dd>";
+      }).join("") + "</dl>";
+    }
+
+    return { nivel: aval.nivel, statusTexto: t(statusChave), itens: itensTraduzidos };
   }
 
   // "29/09/2026 · A4" - o que o resumo esta somando, sem precisar olhar os filtros.
@@ -5304,9 +6274,18 @@
 
   function renderizarInsights(filtrados, pendentes, comparacaoInsights, acharOriginal) {
     var d = calcularInsights(filtrados, acharOriginal);
-    document.getElementById("periodo-resumo").textContent = textoPeriodoResumo();
+    var periodoTexto = textoPeriodoResumo();
+    document.getElementById("periodo-resumo").textContent = periodoTexto;
+    var elPeriodoComp = document.getElementById("periodo-comparativo");
+    if (elPeriodoComp) elPeriodoComp.textContent = periodoTexto;
     document.getElementById("faixa-controle").innerHTML = construirFaixaControle(d, comparacaoInsights, pendentes);
-    document.getElementById("grade-kpis").innerHTML = construirKpis(d, comparacaoInsights, pendentes);
+    var armazemFiltro = document.getElementById("filtro-armazem").value || "";
+    var resumoHumano = construirResumoHumano(d, armazemFiltro);
+    var elResumoHumano = document.getElementById("resumo-humano");
+    if (elResumoHumano) {
+      elResumoHumano.innerHTML = resumoHumano;
+      elResumoHumano.classList.toggle("escondido", !resumoHumano);
+    }
     var cardsFluxo = abaAtual === "" ? construirCardsFluxo(d) : "";
     document.getElementById("grade-fluxos").innerHTML = cardsFluxo;
     document.getElementById("grade-fluxos").classList.toggle("escondido", !cardsFluxo);
@@ -5337,10 +6316,16 @@
     renderizarSac(filtrados, acharOriginal);
     renderizarErros(filtrados, acharOriginal);
     renderizarOperacao(filtrados);
+    var errosCalc = calcularErros(filtrados, acharOriginal);
+    var confiabilidadeCeo = renderizarFechamentoCeo(d, comparacaoInsights, errosCalc, pendentes, filtrados);
     ultimoRelatorio = {
       d: d,
       sac: (abaAtual === "" || abaAtual === "sac") ? calcularSac(filtrados, acharOriginal) : null,
-      erros: calcularErros(filtrados, acharOriginal),
+      erros: errosCalc,
+      comparacao: comparacaoInsights,
+      confiabilidade: confiabilidadeCeo,
+      truncado: !!(ultimosFiltrados && ultimosFiltrados.truncado),
+      comparacaoTruncada: !!(ultimosFiltrados && ultimosFiltrados.comparacaoTruncada),
       periodo: textoPeriodoResumo()
     };
     renderizarAtencao();
@@ -5370,7 +6355,13 @@
       ultimosFiltrados.comparacaoInsights,
       criarBuscaOriginal(ultimosFiltrados.movimentos, ultimosFiltrados.referenciasEstorno)
     );
-    document.getElementById("aviso-truncado").classList.toggle("escondido", !ultimosFiltrados.truncado);
+    var elAviso = document.getElementById("aviso-truncado");
+    var elTextoAviso = document.getElementById("aviso-truncado-texto");
+    var mostrarAviso = !!(ultimosFiltrados.truncado || ultimosFiltrados.comparacaoTruncada);
+    if (elTextoAviso) {
+      elTextoAviso.textContent = ultimosFiltrados.truncado ? t("avisoTruncadoTexto") : t("avisoComparacaoTruncada");
+    }
+    elAviso.classList.toggle("escondido", !mostrarAviso);
   }
 
   // Periodo imediatamente anterior, de mesmo tamanho em dias, ao [dataInicio,
@@ -5460,7 +6451,10 @@
         comparacaoInsights = comparacaoCache.insights;
       } else {
         comparacaoInsights = dadosComparacao ? calcularInsights(dadosComparacao.movimentos, criarBuscaOriginal(dadosComparacao.movimentos, null)) : null;
-        if (comparacaoInsights) comparacaoInsights.periodo = { dataInicio: filtrosComparacao.dataInicio, dataFim: filtrosComparacao.dataFim };
+        if (comparacaoInsights) {
+          comparacaoInsights.periodo = { dataInicio: filtrosComparacao.dataInicio, dataFim: filtrosComparacao.dataFim };
+          comparacaoInsights.truncado = !!(dadosComparacao && dadosComparacao.truncado);
+        }
         comparacaoCache = { chave: chaveComparacao, insights: comparacaoInsights, timestampMs: Date.now() };
       }
       renderizarContagemAbas(contagemPorFluxo);
@@ -5490,6 +6484,7 @@
         fechamentos: resultados[6],
         movimentos: dadosFiltrados.movimentos,
         truncado: dadosFiltrados.truncado,
+        comparacaoTruncada: !!(comparacaoInsights && comparacaoInsights.truncado),
         pendentes: pendentes,
         referenciasEstorno: referenciasEstorno,
         comparacaoInsights: comparacaoInsights
@@ -5515,24 +6510,69 @@
     return data.getFullYear() + "-" + pad(data.getMonth() + 1) + "-" + pad(data.getDate());
   }
 
-  // Atalhos de periodo: "Hoje" e "Mes atual" (do dia 1 ate hoje). "7 dias" e
-  // "30 dias" sairam a pedido do gestor - o que ele acompanha e o mes.
-  function intervaloDoAtalho(periodo) {
-    var hoje = new Date();
-    var inicio = periodo === "mes" ? new Date(hoje.getFullYear(), hoje.getMonth(), 1) : hoje;
-    return { dataInicio: dataIso(inicio), dataFim: dataIso(hoje) };
+  // Atalhos de periodo: "Hoje", "7 dias", "Mes atual", "Mes passado" e seletor
+  // rapido de mes (ultimos 12 meses). Aceita `referencia` opcional pra testes.
+  function intervaloDoAtalho(periodo, referencia) {
+    var hoje = referencia ? new Date(referencia.getTime()) : new Date();
+    if (periodo === "7dias") {
+      var seteDias = new Date(hoje.getFullYear(), hoje.getMonth(), hoje.getDate() - 6);
+      return { dataInicio: dataIso(seteDias), dataFim: dataIso(hoje) };
+    }
+    if (periodo === "mes") {
+      return { dataInicio: dataIso(new Date(hoje.getFullYear(), hoje.getMonth(), 1)), dataFim: dataIso(hoje) };
+    }
+    if (periodo === "mes_anterior") {
+      var inicioAnt = new Date(hoje.getFullYear(), hoje.getMonth() - 1, 1);
+      var fimAnt = new Date(hoje.getFullYear(), hoje.getMonth(), 0);
+      return { dataInicio: dataIso(inicioAnt), dataFim: dataIso(fimAnt) };
+    }
+    return { dataInicio: dataIso(hoje), dataFim: dataIso(hoje) };
   }
 
-  // Marca visualmente qual atalho (Hoje/Mes atual) corresponde ao
-  // periodo atualmente nos campos De/Ate - antes nenhum atalho mostrava
-  // estado "selecionado", entao nao dava pra saber o que estava aplicado
-  // sem olhar os dois campos de data.
+  function intervaloDoMes(mesIso, referencia) {
+    var hoje = referencia ? new Date(referencia.getTime()) : new Date();
+    var ano = Number(mesIso.slice(0, 4));
+    var mes = Number(mesIso.slice(5, 7));
+    var inicio = new Date(ano, mes - 1, 1);
+    var mesAtual = dataIso(hoje).slice(0, 7);
+    var fim = mesIso === mesAtual ? hoje : new Date(ano, mes, 0);
+    return { dataInicio: dataIso(inicio), dataFim: dataIso(fim) };
+  }
+
+  function popularSeletorMes() {
+    var sel = document.getElementById("filtro-mes");
+    if (!sel) return;
+    var valorAtual = sel.value;
+    var agora = new Date();
+    var opcoes = ['<option value="">' + escaparHtml(t("escolherMes")) + "</option>"];
+    for (var i = 0; i < 12; i++) {
+      var d = new Date(agora.getFullYear(), agora.getMonth() - i, 1);
+      var mesIso = dataIso(d).slice(0, 7);
+      opcoes.push('<option value="' + mesIso + '">' + escaparHtml(nomeMes(mesIso, true)) + "</option>");
+    }
+    sel.innerHTML = opcoes.join("");
+    if (valorAtual) sel.value = valorAtual;
+  }
+
+  // Marca visualmente qual atalho (Hoje / 7 dias / Mes atual / Mes passado)
+  // ou mes do seletor corresponde ao periodo atualmente nos campos De/Ate.
   function atualizarEstadoAtalhos(filtros) {
     document.querySelectorAll(".atalho[data-periodo]").forEach(function (botao) {
       var intervalo = intervaloDoAtalho(botao.getAttribute("data-periodo"));
       var ativo = filtros.dataInicio === intervalo.dataInicio && filtros.dataFim === intervalo.dataFim;
       botao.classList.toggle("ativo", ativo);
     });
+    var selMes = document.getElementById("filtro-mes");
+    if (selMes) {
+      var encontrado = "";
+      Array.prototype.forEach.call(selMes.options, function (opt) {
+        if (!opt.value) return;
+        var iv = intervaloDoMes(opt.value);
+        if (filtros.dataInicio === iv.dataInicio && filtros.dataFim === iv.dataFim) encontrado = opt.value;
+      });
+      selMes.value = encontrado;
+      selMes.classList.toggle("ativo", !!encontrado);
+    }
   }
 
   // Aba de fluxo (Todos/Saida de Armazem/Montagem/SAC/Reparo Externo) - ver
@@ -5580,7 +6620,7 @@
       if (e.key === "Escape") fecharDetalhe();
     });
     document.addEventListener("click", function (e) {
-      var botao = e.target.closest && e.target.closest(".seletor-armazem [data-armazem], .chip-armazem");
+      var botao = e.target.closest && e.target.closest(".seletor-armazem [data-armazem], .chip-armazem, .link-armazem");
       if (botao) escolherArmazem(botao.getAttribute("data-armazem"));
     });
     document.getElementById("filtro-armazem").addEventListener("change", marcarArmazemAtivo);
@@ -5601,6 +6641,20 @@
     document.getElementById("filtro-busca").addEventListener("input", reaplicarBusca);
 
     document.getElementById("botao-relatorio").addEventListener("click", gerarRelatorio);
+    var elBotaoAbrirCeo = document.getElementById("botao-abrir-ceo");
+    if (elBotaoAbrirCeo) {
+      elBotaoAbrirCeo.addEventListener("click", function () {
+        selecionarSubaba("ceo");
+        document.getElementById("cartao-insights").scrollIntoView({ behavior: "smooth" });
+      });
+    }
+    var elBotaoImprimirCeo = document.getElementById("botao-imprimir-ceo");
+    if (elBotaoImprimirCeo) {
+      elBotaoImprimirCeo.addEventListener("click", function () {
+        selecionarSubaba("ceo");
+        window.print();
+      });
+    }
     document.getElementById("botao-evolucao").addEventListener("click", alternarEvolucao);
     document.querySelectorAll(".subaba").forEach(function (botao) {
       botao.addEventListener("click", function () { selecionarSubaba(botao.getAttribute("data-subaba")); });
@@ -5638,6 +6692,17 @@
         atualizar();
       });
     });
+    popularSeletorMes();
+    var elFiltroMes = document.getElementById("filtro-mes");
+    if (elFiltroMes) {
+      elFiltroMes.addEventListener("change", function () {
+        if (!elFiltroMes.value) return;
+        var intervalo = intervaloDoMes(elFiltroMes.value);
+        document.getElementById("filtro-data-inicio").value = intervalo.dataInicio;
+        document.getElementById("filtro-data-fim").value = intervalo.dataFim;
+        atualizar();
+      });
+    }
 
     document.querySelectorAll(".aba-fluxo").forEach(function (botao) {
       botao.addEventListener("click", function () { selecionarAba(botao.getAttribute("data-fluxo")); });

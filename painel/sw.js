@@ -4,7 +4,7 @@
 // desatualizado num painel que existe justamente pra mostrar dado ao vivo.
 // Sobe a versao do nome do cache (`CACHE_NOME`) quando o shell mudar, pra
 // forcar a limpeza do cache antigo no proximo `activate`.
-var CACHE_NOME = "ecoviva-painel-v2";
+var CACHE_NOME = "ecoviva-painel-v4";
 var ARQUIVOS_SHELL = ["./", "manifest.json", "icons/icon-192.png", "icons/icon-512.png"];
 
 self.addEventListener("install", function (evento) {
@@ -43,8 +43,10 @@ self.addEventListener("fetch", function (evento) {
   evento.respondWith(
     fetch(requisicao)
       .then(function (resposta) {
-        var copia = resposta.clone();
-        caches.open(CACHE_NOME).then(function (cache) { cache.put(requisicao, copia); });
+        if (resposta && resposta.ok) {
+          var copia = resposta.clone();
+          caches.open(CACHE_NOME).then(function (cache) { cache.put(requisicao, copia); });
+        }
         return resposta;
       })
       .catch(function () {
