@@ -1918,7 +1918,7 @@
       atencaoTransfVelhas: "{n} transferência(s) sem confirmar desde ontem ou antes",
       atencaoReparosVelhos: "{n} peça(s) com o técnico externo há mais de {dias} dias",
       atencaoRecusasTexto: "{n} recebimento(s) recusado(s) sem estorno de quem enviou",
-      atencaoSemFechamentoTexto: "{n} dia(s) sem fechamento no período",
+      atencaoSemFechamentoTexto: "{n} dia(s) sem fechamento (aba por armazém)",
       atencaoMaisAntigo: "Mais antigo: {item}, há {dias} dias.",
       atencaoTransfDetalhe: "Mais antiga: {origem} → {destino}, enviada {data}.",
       atencaoRecusasDetalhe: "Quem enviou precisa estornar o envio - ver Erros e correções.",
@@ -1977,10 +1977,8 @@
       errosRecusasTitulo: "Recebimentos recusados",
       errosNota: "Estorno conta para quem fez o lançamento original; recusa conta para quem enviou. Taxa = estornos / lançamentos do grupo. Causas agrupadas por palavras do texto da justificativa (passe o mouse para ver os textos). E para achar o processo que gera erro, não para comparar pessoas: quem lança mais também tem mais chance de errar.",
       errosResumoTaxa: "Taxa de estorno",
-      errosResumoTempo: "Tempo médio até estornar",
       errosResumoAbertas: "Recusas sem estorno",
       errosDias: "dias",
-      errosMesmoDia: "no mesmo dia",
       errosArmazem: "Armazém",
       errosFluxo: "Tipo",
       errosResponsavel: "Responsável",
@@ -1994,7 +1992,6 @@
       errosLancamento: "Lançamento",
       errosMotivo: "Motivo",
       errosSituacao: "Situação",
-      errosCorrigidaEm: "estornado em",
       errosAbertaHa: "SEM ESTORNO há",
       errosSemRecusas: "Nenhuma recusa no período.",
       causaQuantidade: "Quantidade errada",
@@ -2007,7 +2004,7 @@
       causaCliente: "Cliente, razão social ou transportadora",
       causaVoltou: "Voltou / devolvido",
       causaLancadoErrado: "Lançamento errado (sem detalhe)",
-      errosCorrigidaMesmoDia: "estornado no mesmo dia",
+      errosEstornada: "estornado",
       causaNaoChegou: "Não chegou / ficou no galpao",
       causaJaEnviado: "Pedido já enviado / de outro dia",
       causaItem: "Item, categoria ou motivo",
@@ -2343,7 +2340,7 @@
       atencaoTransfVelhas: "{n} 笔调拨自昨天或更早仍未确认",
       atencaoReparosVelhos: "{n} 件零件在外部技师处超过 {dias} 天",
       atencaoRecusasTexto: "{n} 笔拒收尚未由发货方冲销",
-      atencaoSemFechamentoTexto: "本期 {n} 天未日结",
+      atencaoSemFechamentoTexto: "{n} 天未日结（按仓库/页签）",
       atencaoMaisAntigo: "最早：{item}，{dias} 天。",
       atencaoTransfDetalhe: "最早：{origem} → {destino}，发出于 {data}。",
       atencaoRecusasDetalhe: "发货方需要冲销该发货 - 见“错误与更正”。",
@@ -2402,10 +2399,8 @@
       errosRecusasTitulo: "拒收",
       errosNota: "冲销计入原记录的登记人；拒收计入发货方。比率 = 冲销 / 该组记录数。原因按冲销说明中的关键词归类（鼠标悬停可查看原文）。用于找出产生错误的流程，而不是比较个人：登记越多，出错机会也越多。",
       errosResumoTaxa: "冲销率",
-      errosResumoTempo: "平均冲销时间",
       errosResumoAbertas: "未冲销的拒收",
       errosDias: "天",
-      errosMesmoDia: "当天",
       errosArmazem: "仓库",
       errosFluxo: "类型",
       errosResponsavel: "负责人",
@@ -2419,7 +2414,6 @@
       errosLancamento: "记录",
       errosMotivo: "原因",
       errosSituacao: "状态",
-      errosCorrigidaEm: "已冲销，用时",
       errosAbertaHa: "未冲销，已",
       errosSemRecusas: "该时段没有拒收。",
       causaQuantidade: "数量错误",
@@ -2432,7 +2426,7 @@
       causaCliente: "客户、公司名称或物流",
       causaVoltou: "退回",
       causaLancadoErrado: "登记错误（无说明）",
-      errosCorrigidaMesmoDia: "当天已冲销",
+      errosEstornada: "已冲销",
       causaNaoChegou: "未到货 / 留在仓库",
       causaJaEnviado: "订单已发 / 其他日期",
       causaItem: "商品、类别或原因",
@@ -3256,6 +3250,36 @@
       return !maior || compararVersao(v, maior) > 0 ? v : maior;
     }, "");
   }
+  // #160: dias sem fechamento dos ultimos DIAS_JANELA_SEM_FECHAMENTO dias,
+  // independente do filtro (a tela abre em "Hoje" e o aviso do periodo nunca
+  // aparecia). Agrupado no SQL, NOT EXISTS pela PK de fechamentos (armazem,
+  // fluxo, data) e movimentos filtrado pelo indice de data: le so a janela.
+  // Hoje fica de fora (?2 exclusivo). Cache de 30 min, fora do loop de 5 min.
+  var DIAS_JANELA_SEM_FECHAMENTO = 14;
+  var SQL_SEM_FECHAMENTO_RECENTE =
+    "SELECT m.armazem_codigo, m.fluxo, m.data, COUNT(*) AS lancamentos FROM movimentos_consolidados m " +
+    "WHERE m.data >= ?1 AND m.data < ?2 AND NOT EXISTS (SELECT 1 FROM fechamentos_consolidados f " +
+    "WHERE f.armazem_codigo = m.armazem_codigo AND f.fluxo = m.fluxo AND f.data = m.data) " +
+    "GROUP BY m.armazem_codigo, m.fluxo, m.data ORDER BY m.data DESC, m.armazem_codigo, m.fluxo";
+  var semFechamentoRecente = null;
+  var semFechamentoLidoEm = 0;
+  async function atualizarSemFechamentoRecente() {
+    if (Date.now() - semFechamentoLidoEm < 30 * 60 * 1000) return;
+    semFechamentoLidoEm = Date.now();
+    var hoje = new Date();
+    var inicio = new Date(hoje.getTime() - DIAS_JANELA_SEM_FECHAMENTO * 86400000);
+    try {
+      var linhas = await executarSql(SQL_SEM_FECHAMENTO_RECENTE, [dataIso(inicio), dataIso(hoje)]);
+      semFechamentoRecente = linhas.map(function (l) {
+        return { armazem: l[0].value, fluxo: l[1].value, data: l[2].value, lancamentos: Number(l[3].value) };
+      });
+      renderizarAtencao();
+    } catch (e) {
+      semFechamentoRecente = null; // tabela de fechamentos ausente: sem aviso
+      if (!/no such table/i.test(String(e && (e.detalheTurso || e.message)))) semFechamentoLidoEm = 0;
+    }
+  }
+
   async function atualizarVersoesPcs() {
     if (Date.now() - versoesPcsLidasEm < 30 * 60 * 1000) return;
     versoesPcsLidasEm = Date.now();
@@ -4005,10 +4029,14 @@
   // quebraria essa premissa; CSV o Excel abre igual.
   // Protecao contra CSV Injection (mesma regra de src/lib/csv.ts, NOVO-03):
   // neutraliza celulas que comecam com =, +, -, @, tab ou CR para o Excel nao
-  // executar formulas ao abrir o arquivo.
+  // executar formulas ao abrir o arquivo (lista da OWASP). Excecao: o "-"
+  // sozinho (celula vazia no painel) e numero negativo puro (estorno) passam
+  // intactos, senao o Excel deixaria de somar a coluna; "-2+3" ou "-cmd"
+  // continuam neutralizados.
   function escaparCsv(valor) {
     var texto = valor == null ? "" : String(valor);
-    if (/^[=+\-@\t\r]/.test(texto)) texto = "'" + texto;
+    var negativoOuVazio = /^-(\d+([.,]\d+)?)?$/.test(texto);
+    if (/^[=+\-@\t\r]/.test(texto) && !negativoOuVazio) texto = "'" + texto;
     if (/[;"\r\n]/.test(texto)) return '"' + texto.replace(/"/g, '""') + '"';
     return texto;
   }
@@ -4217,11 +4245,15 @@
           if (it.montagem === "montado") r.montado += q;
           else if (it.montagem === "caixa") r.caixa += q;
           var desc = normalizarDescricao(it.descricao) || rotuloCategoria(it.categoria).toUpperCase();
-          var modKey = desc + "|" + (it.categoria || "");
+          // #158: agrupa pela chave solta (SE 80 = SE-80 = SE80, como o
+          // `chave_solta` do app) e mostra a grafia com mais unidades.
+          var modKey = (chaveSoltaPainel(desc) || desc) + "|" + (it.categoria || "");
           var mod = r.modelosSaida[modKey] || (r.modelosSaida[modKey] = {
-            descricao: desc, categoria: it.categoria || "outro", qtd: 0, caixa: 0, montado: 0
+            descricao: desc, categoria: it.categoria || "outro", qtd: 0, caixa: 0, montado: 0, grafias: {}
           });
           mod.qtd += q;
+          mod.grafias[desc] = (mod.grafias[desc] || 0) + q;
+          if (mod.grafias[desc] > (mod.grafias[mod.descricao] || 0)) mod.descricao = desc;
           if (it.montagem === "caixa") mod.caixa += q;
           else if (it.montagem === "montado") mod.montado += q;
         });
@@ -4468,11 +4500,6 @@
     return String(Math.round((parte / total) * 1000) / 10).replace(".", ",") + "%";
   }
 
-  function dataRealRegistro(m) {
-    if (m && m.enviado_em && String(m.enviado_em).length >= 10) return String(m.enviado_em).slice(0, 10);
-    return m ? m.data : null;
-  }
-
   function calcularErros(filtrados, acharOriginal) {
     var porChave = {};
     var estornoDe = {};
@@ -4481,7 +4508,7 @@
       if (m.estornado_de != null) estornoDe[m.armazem_codigo + ":" + m.estornado_de] = m;
     });
     var r = {
-      lancamentos: 0, estornos: 0, somaDias: 0, comDias: 0, abertas: 0,
+      lancamentos: 0, estornos: 0, abertas: 0,
       porTipo: {}, porResponsavel: {}, causas: {}, recusas: []
     };
     var grupo = function (mapa, chave, rotulo) {
@@ -4503,12 +4530,12 @@
           if (envio) grupo(r.porResponsavel, envio.usuario_nome || "-", envio.usuario_nome || "-").recusas += 1;
           causa(classificarCausa(m.observacoes), "recusas", m.observacoes);
           if (!estorno) r.abertas += 1;
-          // Estorno copia original.data no app - medir tempo real via enviado_em (>= 0).
-          var dataEstorno = estorno ? dataRealRegistro(estorno) : null;
+          // Sem "estornado em N dias" (#159): o estorno copia a data do original
+          // e o enviado_em e regravado quando o dia fecha (INSERT OR REPLACE),
+          // entao nenhum dos dois mede quando a correcao aconteceu.
           r.recusas.push({
             data: m.data, enviou: m.recebido_de_armazem_codigo, recusou: m.armazem_codigo,
             idEnvio: m.recebido_de_id_origem, motivo: textoCausa(m.observacoes),
-            diasCorrecao: dataEstorno ? Math.max(0, diasEntre(m.data, dataEstorno)) : null,
             diasAberta: estorno ? null : Math.max(0, diasEntre(m.data, dataIso(new Date())))
           });
           return;
@@ -4524,11 +4551,6 @@
       grupo(r.porTipo, m.armazem_codigo + "|" + m.fluxo, [m.armazem_codigo, m.fluxo]).estornos += 1;
       grupo(r.porResponsavel, autor, autor).estornos += 1;
       causa(classificarCausa(m.observacoes), "estornos", m.observacoes);
-      if (original) {
-        var dOrig = dataRealRegistro(original);
-        var dEst = dataRealRegistro(m);
-        if (dOrig && dEst) { r.somaDias += Math.max(0, diasEntre(dOrig, dEst)); r.comDias += 1; }
-      }
     });
     r.recusas.sort(function (a, b) { return (b.diasAberta != null) - (a.diasAberta != null) || (a.data < b.data ? 1 : -1); });
     return r;
@@ -4830,11 +4852,8 @@
     var e = calcularErros(filtrados, acharOriginal);
     recusasAbertasNoPeriodo = e.abertas;
     document.getElementById("bloco-erros").classList.remove("escondido");
-    var tempo = e.comDias ? Math.round((e.somaDias / e.comDias) * 10) / 10 : null;
     document.getElementById("resumo-erros").innerHTML = [
       "<span>" + t("errosResumoTaxa") + " <strong>" + taxaTexto(e.estornos, e.lancamentos) + "</strong> (" + e.estornos + "/" + e.lancamentos + ")</span>",
-      tempo == null ? "" : "<span>" + t("errosResumoTempo") + " <strong>" +
-        (tempo === 0 ? t("errosMesmoDia") : String(tempo).replace(".", ",") + " " + t("errosDias")) + "</strong></span>",
       '<span class="' + (e.abertas ? "texto-erro" : "") + '">' + t("errosResumoAbertas") + " <strong>" + e.abertas + "</strong></span>"
     ].join("");
 
@@ -4865,7 +4884,7 @@
       e.recusas.map(function (x) {
         var situacao = x.diasAberta != null
           ? '<td class="aberta">' + t("errosAbertaHa") + " " + x.diasAberta + " " + t("errosDias") + "</td>"
-          : "<td>" + (x.diasCorrecao === 0 ? t("errosCorrigidaMesmoDia") : t("errosCorrigidaEm") + " " + x.diasCorrecao + " " + t("errosDias")) + "</td>";
+          : "<td>" + t("errosEstornada") + "</td>";
         return '<tr><td class="item">' + formatarData(x.data) + '</td><td class="item">' + escaparHtml(x.enviou) + " &rarr; " +
           escaparHtml(x.recusou) + "</td><td>#" + escaparHtml(String(x.idEnvio)) + '</td><td class="item">' + escaparHtml(x.motivo) +
           "</td>" + situacao + "</tr>";
@@ -5017,11 +5036,19 @@
       if (reparos.length > reparosVelhos.length) noPrazo.push(preencher(t("noPrazoReparos"), { n: reparos.length - reparosVelhos.length }));
     }
 
-    if (diasSemFechamentoAtual && diasSemFechamentoAtual.length) {
-      var exemplos = diasSemFechamentoAtual.slice(0, 3).map(function (x) {
+    // Periodo da tela + ultimos 14 dias (#160), sem repetir o mesmo dia/aba.
+    var semFechar = {};
+    (diasSemFechamentoAtual || []).concat(semFechamentoRecente || []).forEach(function (x) {
+      if (armazem && x.armazem !== armazem) return;
+      semFechar[x.armazem + "|" + x.fluxo + "|" + x.data] = x;
+    });
+    var listaSemFechar = Object.keys(semFechar).map(function (k) { return semFechar[k]; })
+      .sort(function (a, b) { return a.data < b.data ? 1 : a.data > b.data ? -1 : a.armazem.localeCompare(b.armazem); });
+    if (listaSemFechar.length) {
+      var exemplos = listaSemFechar.slice(0, 3).map(function (x) {
         return formatarData(x.data) + " " + escaparHtml(x.armazem) + " " + rotuloFluxo(x.fluxo);
-      }).join(" · ") + (diasSemFechamentoAtual.length > 3 ? " ..." : "");
-      avisos.push(linhaAtencao("aviso", preencher(t("atencaoSemFechamentoTexto"), { n: diasSemFechamentoAtual.length }),
+      }).join(" · ") + (listaSemFechar.length > 3 ? " ..." : "");
+      avisos.push(linhaAtencao("aviso", preencher(t("atencaoSemFechamentoTexto"), { n: listaSemFechar.length }),
         exemplos, 'data-ir-subaba="operacao"'));
     }
 
@@ -5368,7 +5395,7 @@
       }));
       abas["Recusas"] = [["Data", "Enviou", "Recusou", "Lancamento", "Motivo", "Situacao"]].concat(e.recusas.map(function (x) {
         return [formatarData(x.data), x.enviou, x.recusou, x.idEnvio, x.motivo,
-          x.diasAberta != null ? "SEM ESTORNO ha " + x.diasAberta + " dias" : (x.diasCorrecao === 0 ? "estornado no mesmo dia" : "estornado em " + x.diasCorrecao + " dias")];
+          x.diasAberta != null ? "SEM ESTORNO ha " + x.diasAberta + " dias" : "estornado"];
       }));
     }
     return abas;
@@ -6494,6 +6521,7 @@
       renderizarConferir(dadosFiltrados.movimentos);
       renderizarStatusArmazens(ultimaSincPorArmazem);
       atualizarVersoesPcs();
+      atualizarSemFechamentoRecente();
       reaplicarBusca();
       var hora = new Date().toLocaleTimeString(idiomaAtual === "zh" ? "zh-CN" : "pt-BR");
       elStatus.textContent = idiomaAtual === "zh"
