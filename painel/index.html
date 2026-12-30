@@ -716,7 +716,7 @@
   .faixa-sync .status-armazem { flex: 0 0 auto; min-width: 0; padding: 0; border: none; border-radius: 0; font-size: 0.8rem; background: transparent; gap: 6px; }
   .faixa-sync .status-armazem.frio { background: transparent; color: var(--erro); font-weight: 600; }
   .faixa-sync .status-armazem.fresco { color: var(--verde); font-weight: 600; }
-  /* B7/RECIFE (ARMAZENS_SEM_ALERTA_SYNC): pouco lancamento, ficar dias sem
+  /* B7 (ARMAZENS_SEM_ALERTA_SYNC): pouco lancamento, ficar dias sem
      sincronizar e normal - cinza, nao vermelho. */
   .faixa-sync .status-armazem.neutro { color: var(--texto-suave); }
   .status-armazem .ponto { width: 7px !important; height: 7px !important; }
@@ -2063,6 +2063,8 @@
       atencaoAssistenciaFazer: "conferir o andamento com o armazém e registrar a devolução quando o veículo sair.",
       atencaoReparosFazer: "cobrar retorno da peça junto ao técnico externo e registrar a entrada quando voltar.",
       atencaoPedidosFazer: "responder o pedido no app do armazém de destino (enviar ou recusar).",
+      atencaoSemEntradaTitulo: "{n} container(es) chegaram e estão sem entrada ({un} un.)",
+      atencaoSemEntradaFazer: "conferir a contagem com quem descarregou e lançar a entrada com o número do container. Se já foi lançada sem o número, usar Corrigir. Se chegou em outro armazém, não lançar: corrigir o armazém no ScooterTrack.",
       atencaoSemFechamentoFazer: "abrir o app do armazém no dia em aberto e clicar em Fechar o dia.",
       atencaoConferirFazer: "conferir cada lançamento no Histórico do armazém e estornar se houver erro.",
       atencaoVersoesFazer: "atualizar o app nos PCs listados para evitar diferenças nos registros.",
@@ -2592,6 +2594,8 @@
       atencaoAssistenciaFazer: "与仓库确认进度，车辆交付后登记出库。",
       atencaoReparosFazer: "向外部技师跟进零件返还，返回后登记入库。",
       atencaoPedidosFazer: "在目标仓库应用中回复请求（发出或拒绝）。",
+      atencaoSemEntradaTitulo: "{n} 个集装箱已到仓但未登记入库（{un} 件）",
+      atencaoSemEntradaFazer: "与卸货人员核对数量，并填写集装箱号登记入库。如已登记但未填箱号，请使用更正功能。如货柜实际到达其他仓库，请勿登记，应在 ScooterTrack 中更正仓库。",
       atencaoSemFechamentoFazer: "在对应仓库应用中打开未日结的日期并点击日结。",
       atencaoConferirFazer: "在仓库历史记录中核对每条记录，有误则冲销。",
       atencaoVersoesFazer: "更新所列电脑上的应用版本，避免记录不一致。",
@@ -3230,9 +3234,9 @@
   // do PC: o B7 ainda nao tem conferente (lancado do PC do Jhon, pouco
   // movimento) e ficaria em alerta vermelho quase o dia todo. O status dele
   // continua aparecendo no topo, so nao vira alerta em "Precisa de atencao".
-  // Tirar daqui quando o B7 tiver conferente fixa. RECIFE comeca so recebendo
-  // scooter em caixa vinda de SC (pouco lancamento): mesmo caso.
-  var ARMAZENS_SEM_ALERTA_SYNC = ["B7", "RECIFE"];
+  // Tirar daqui quando o B7 tiver conferente fixa. RECIFE saiu em 2026-12-30:
+  // virou o maior volume da empresa e ficou 7 dias sem enviar sem ninguem ver.
+  var ARMAZENS_SEM_ALERTA_SYNC = ["B7"];
 
   var COLUNAS_MOVIMENTO = "armazem_codigo, id_origem, fluxo, tipo, data, hora, usuario_nome, " +
     "numero_pedido, status, estornado_de, itens_json, armazem_destino_codigo, " +
@@ -3937,6 +3941,52 @@
     } catch (e) {
       semFechamentoRecente = null; // tabela de fechamentos ausente: sem aviso
       if (!/no such table/i.test(String(e && (e.detalheTurso || e.message)))) semFechamentoLidoEm = 0;
+    }
+  }
+
+  // Container marcado como "Chegou" no ScooterTrack (`cargas_esperadas`) e sem
+  // entrada valida no app. Mesma regra do app (db/cargas_sync.rs), limitada a 90
+  // dias da previsao. As entradas sao lidas uma vez so: o "+" em m.fluxo forca o
+  // indice de data (sem ele o SQLite leria todo o historico do fluxo), e so as
+  // poucas com container conferem estorno, por indice (cota do Turso).
+  // ?1 = piso da previsao, ?2 = piso das entradas (30 dias antes).
+  var SQL_CONTAINERS_SEM_ENTRADA =
+    "WITH entradas AS MATERIALIZED (" +
+    "SELECT UPPER(TRIM(m.armazem_codigo)) AS armazem, UPPER(REPLACE(m.container, ' ', '')) AS container, m.data AS data " +
+    "FROM movimentos_consolidados m " +
+    "WHERE m.data >= ?2 AND +m.fluxo = 'saida_armazem' AND m.tipo = 'entrada' AND m.container IS NOT NULL AND m.estornado_de IS NULL " +
+    "AND NOT EXISTS (SELECT 1 FROM movimentos_consolidados e WHERE e.armazem_codigo = m.armazem_codigo AND e.estornado_de = m.id_origem)) " +
+    "SELECT UPPER(TRIM(c.armazem_codigo)) AS armazem_codigo, UPPER(REPLACE(c.numero_container, ' ', '')) AS numero_container, " +
+    "c.data_prevista_chegada, c.itens_json FROM cargas_esperadas c " +
+    "WHERE c.status = 'recebida' AND TRIM(c.numero_container) <> '' " +
+    "AND COALESCE(NULLIF(TRIM(c.data_prevista_chegada), ''), substr(c.atualizado_em, 1, 10)) >= MAX('2026-11-15', ?1) " +
+    "AND NOT EXISTS (SELECT 1 FROM entradas e WHERE e.armazem = UPPER(TRIM(c.armazem_codigo)) " +
+    "AND e.container = UPPER(REPLACE(c.numero_container, ' ', '')) " +
+    "AND e.data >= COALESCE(date(NULLIF(TRIM(c.data_prevista_chegada), ''), '-30 days'), '')) " +
+    "ORDER BY 1, 2";
+  var containersSemEntrada = null;
+  var containersSemEntradaLidosEm = 0;
+  async function atualizarContainersSemEntrada() {
+    if (Date.now() - containersSemEntradaLidosEm < CACHE_ATENCAO_MS) return;
+    containersSemEntradaLidosEm = Date.now();
+    function diasAtras(n) { return dataIso(new Date(Date.now() - n * 86400000)); }
+    try {
+      var linhas = await executarSql(SQL_CONTAINERS_SEM_ENTRADA, [diasAtras(90), diasAtras(120)]);
+      containersSemEntrada = linhas.map(function (l) {
+        var itens = [];
+        try { itens = JSON.parse(l[3].value) || []; } catch (e) { itens = []; }
+        var modelos = {};
+        var unidades = 0;
+        itens.forEach(function (i) {
+          unidades += Number(i.quantidade) || 0;
+          if (i.modelo || i.descricao) modelos[i.modelo || i.descricao] = true;
+        });
+        return { armazem: l[0].value, container: l[1].value, unidades: unidades, modelos: Object.keys(modelos) };
+      });
+      renderizarAtencao();
+    } catch (e) {
+      containersSemEntrada = null; // tabela ausente: sem aviso
+      if (!/no such table/i.test(String(e && (e.detalheTurso || e.message)))) containersSemEntradaLidosEm = 0;
     }
   }
 
@@ -6778,11 +6828,13 @@
         versoesPcsLidasEm = 0;
         semFechamentoLidoEm = 0;
         entradasRecentesLidasEm = 0;
+        containersSemEntradaLidosEm = 0;
       }
       await Promise.all([
         atualizarVersoesPcs(),
         atualizarSemFechamentoRecente(),
-        atualizarEntradasRecentes()
+        atualizarEntradasRecentes(),
+        atualizarContainersSemEntrada()
       ]);
       return atencaoCache;
     } catch (e) {
@@ -7024,6 +7076,22 @@
           : preencher(t("atencaoReparosNoPrazoTitulo"), { n: reparos.length }),
         resumo: preencher(t("atencaoMaisAntigo"), { item: escaparHtml(r0.codigo_componente || "-") + " (" + escaparHtml(r0.armazem_codigo) + ")", dias: diasEntre(r0.data, hoje) }),
         detalhesHtml: reparosHtml
+      });
+    }
+
+    // Container que chegou e ninguem lancou: falta unidade no fechamento.
+    var semEntrada = containersSemEntrada || [];
+    if (semEntrada.length) {
+      linhas.push({
+        id: "containers:sem-entrada",
+        nivel: "alerta",
+        titulo: preencher(t("atencaoSemEntradaTitulo"), { n: semEntrada.length, un: semEntrada.reduce(function (s, c) { return s + c.unidades; }, 0) }),
+        resumo: semEntrada.slice(0, 3).map(function (c) { return escaparHtml(c.armazem) + " " + escaparHtml(c.container); }).join(" · ") + (semEntrada.length > 3 ? " ..." : ""),
+        detalhesHtml: semEntrada.map(function (c) {
+          return '<div class="atencao-caso"><div class="atencao-caso-titulo">' + escaparHtml(c.armazem) + " · " + escaparHtml(c.container) + "</div>" +
+            '<div class="atencao-caso-sub">' + c.unidades + " " + t("unidadeAbrev") + (c.modelos.length ? " · " + escaparHtml(c.modelos.join(", ")) : "") + "</div>" +
+            '<div class="atencao-caso-fazer"><strong>' + t("atencaoFazer") + "</strong> " + t("atencaoSemEntradaFazer") + "</div></div>";
+        }).join("")
       });
     }
 
