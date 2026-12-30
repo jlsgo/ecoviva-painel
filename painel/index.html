@@ -481,7 +481,7 @@
 
   .badge-desmontagem { color: var(--divergencia); }
 
-  /* Fechamento Executivo (CEO): selo de confiabilidade e matriz comparativa */
+  /* Fechamento Executivo: selo de confiabilidade e matriz comparativa */
   .ceo-selo {
     border: 1px solid var(--borda);
     border-left: 4px solid var(--verde);
@@ -513,7 +513,7 @@
   .ceo-kpi-lista dd.negativo { color: var(--erro); }
   .ceo-print-cabecalho { display: none; }
 
-  /* Modo impressao / PDF para apresentacao mensal ao CEO */
+  /* Modo impressao / PDF para apresentacao mensal */
   @media print {
     @page { size: A4 landscape; margin: 12mm; }
     body { background: #fff !important; color: #111 !important; font-size: 11px; }
@@ -1347,7 +1347,7 @@
   .atencao-grupo-titulo.aviso .atencao-grupo-contagem { background: var(--aviso); }
   .atencao-nota-global { margin: -2px 0 12px; font-size: 0.8rem; color: var(--texto-suave); }
 
-  /* Link do selo CEO para ir direto aos alertas */
+  /* Link do selo de confiabilidade para ir direto aos alertas */
   .ceo-selo-acoes { display: flex; align-items: center; flex-wrap: wrap; gap: 8px; }
   button.ceo-selo-link {
     background: var(--cartao);
@@ -1435,7 +1435,7 @@
   <main>
     <nav class="visoes-topo" id="visoes-topo" role="tablist" aria-label="Visões">
       <button type="button" class="visao-btn ativa" data-visao="resumo" role="tab" aria-selected="true">
-        <span data-i18n="visaoResumo">Resumo / CEO</span>
+        <span data-i18n="visaoResumo">Resumo</span>
       </button>
       <button type="button" class="visao-btn" data-visao="atencao" role="tab" aria-selected="false">
         <span data-i18n="visaoAtencao">Atenção e pendências</span>
@@ -1587,7 +1587,7 @@
         </span>
         <span class="cabecalho-acoes">
           <span id="periodo-comparativo" class="periodo-resumo"></span>
-          <button type="button" id="botao-abrir-ceo" class="secundario" data-i18n="botaoAbrirCeo">Fechamento CEO</button>
+          <button type="button" id="botao-abrir-ceo" class="secundario" data-i18n="botaoAbrirCeo">Fechamento</button>
         </span>
       </div>
       <div class="legenda legenda-volume" id="legenda-balanco">
@@ -1715,12 +1715,12 @@
       </summary>
       <div class="recolhivel-corpo">
       <div class="insights-acoes-topo">
-        <button type="button" id="botao-imprimir-ceo" class="secundario" data-i18n="botaoImprimirCeo">Imprimir / PDF (CEO)</button>
+        <button type="button" id="botao-imprimir-ceo" class="secundario" data-i18n="botaoImprimirCeo">Imprimir / PDF</button>
         <button type="button" id="botao-relatorio" class="secundario" data-i18n="botaoRelatorio">Relatório (XLSX)</button>
       </div>
       <nav class="subabas" role="tablist">
         <button type="button" class="subaba" data-subaba="geral" role="tab" data-i18n="subabaGeral">Visão geral</button>
-        <button type="button" class="subaba" data-subaba="ceo" role="tab" data-i18n="subabaCeo">Fechamento CEO</button>
+        <button type="button" class="subaba" data-subaba="ceo" role="tab" data-i18n="subabaCeo">Fechamento</button>
         <button type="button" class="subaba" data-subaba="sac" role="tab" data-i18n="subabaSac">SAC e valores</button>
         <button type="button" class="subaba" data-subaba="erros" role="tab" data-i18n="subabaErros">Erros e correções</button>
         <button type="button" class="subaba" data-subaba="operacao" role="tab" data-i18n="subabaOperacao">Operação</button>
@@ -2013,9 +2013,9 @@
       avisoTruncadoTexto: "Este filtro tem mais movimentos do que o carregado (limite de {limite}) - os números abaixo estão incompletos. Reduza o período ou filtre por armazém antes de apresentar.",
       avisoComparacaoTruncada: "O período anterior também excedeu {limite} lançamentos - as variações % (vs. período anterior) podem estar incompletas.",
       verMaisMovimentos: "Ver mais ({restantes} restantes)",
-      botaoAbrirCeo: "Fechamento CEO",
-      botaoImprimirCeo: "Imprimir / PDF (CEO)",
-      subabaCeo: "Fechamento CEO",
+      botaoAbrirCeo: "Fechamento",
+      botaoImprimirCeo: "Imprimir / PDF",
+      subabaCeo: "Fechamento",
       ceoPrintCabecalho: "Fechamento Executivo — Período: {periodo} · Gerado em {data}",
       ceoSeloTitulo: "Confiabilidade dos dados do período (auditoria pré-apresentação)",
       ceoSeloOk: "Pronto para apresentação",
@@ -2044,7 +2044,7 @@
       ceoCheckCriticos: "Alertas críticos ativos",
       ceoCheckCriticosOk: "Nenhum alerta crítico em aberto",
       ceoCheckCriticosErro: "{n} alerta(s) crítico(s) em Atenção e pendências",
-      visaoResumo: "Resumo / CEO",
+      visaoResumo: "Resumo",
       visaoAtencao: "Atenção e pendências",
       visaoMovimentos: "Movimentos",
       atencaoNotaGlobal: "Visão global de todos os armazéns (independe do período filtrado · cache de 30 min).",
@@ -2544,10 +2544,10 @@
       avisoTruncadoTexto: "此筛选条件下的记录数超过已加载的数量（上限 {limite}）- 以下数字不完整。请缩小时间范围或按仓库筛选后再汇报。",
       avisoComparacaoTruncada: "上一对比周期也超过 {limite} 条记录 - 环比百分比可能不完整。",
       verMaisMovimentos: "查看更多（剩余 {restantes} 条）",
-      botaoAbrirCeo: "CEO 月度总结",
-      botaoImprimirCeo: "打印 / 导出 PDF (CEO)",
-      subabaCeo: "CEO 月度总结",
-      ceoPrintCabecalho: "CEO 月度执行报告 — 期间：{periodo} · 生成于 {data}",
+      botaoAbrirCeo: "月度总结",
+      botaoImprimirCeo: "打印 / 导出 PDF",
+      subabaCeo: "月度总结",
+      ceoPrintCabecalho: "月度执行报告 — 期间：{periodo} · 生成于 {data}",
       ceoSeloTitulo: "数据可靠性核查（汇报前审计）",
       ceoSeloOk: "可直接汇报",
       ceoSeloAviso: "注意：请核对未结项",
@@ -2575,7 +2575,7 @@
       ceoCheckCriticos: "当前紧急告警",
       ceoCheckCriticosOk: "无未处理紧急告警",
       ceoCheckCriticosErro: "关注与待办中有 {n} 项紧急告警",
-      visaoResumo: "总览 / CEO",
+      visaoResumo: "总览",
       visaoAtencao: "关注与待办",
       visaoMovimentos: "记录明细",
       atencaoNotaGlobal: "全部仓库全局视图（不受日期筛选影响 · 30分钟缓存）。",
@@ -7393,7 +7393,7 @@
     var abas = {};
     var conf = r.confiabilidade;
     var cabCeo = [
-      ["Fechamento Executivo (CEO) - Painel scooter", ""],
+      ["Fechamento Executivo - Painel scooter", ""],
       ["Periodo / filtro", r.periodo],
       ["Gerado em", new Date().toLocaleString("pt-BR")],
       ["Status de confiabilidade", conf ? conf.statusTexto : "-"]
@@ -7448,7 +7448,7 @@
       cabCeo.push(["Auditoria Pre-Apresentacao", "Detalhe"]);
       conf.itens.forEach(function (it) { cabCeo.push([it.rotulo, it.detalhe]); });
     }
-    abas["Fechamento CEO"] = cabCeo;
+    abas["Fechamento"] = cabCeo;
 
     var semFechPorArm = {};
     (diasSemFechamentoAtual || []).forEach(function (x) {
@@ -8155,7 +8155,7 @@
     return itens.join("");
   }
 
-  // ---- Fechamento Executivo (CEO): auditoria de confiabilidade + matriz
+  // ---- Fechamento Executivo: auditoria de confiabilidade + matriz
   // comparativa entre armazens + Top 10 modelos + financeiro + logistica ----
   function financeiroDisponivelNaAba(aba) {
     return !aba || aba === "sac" || aba === "assistencia";
@@ -8178,7 +8178,7 @@
 
   // Containers lancados como entrada externa em 2+ dias diferentes no periodo
   // filtrado (mesmo dia pode ser descarga dividida em 2 lancamentos).
-  // Nao desconta dos totais: serve apenas para o aviso no Fechamento CEO/PDF/XLSX.
+  // Nao desconta dos totais: serve apenas para o aviso no Fechamento/PDF/XLSX.
   function containersEmMaisDeUmDia(filtrados) {
     var porChave = {};
     lancamentosQueValem(filtrados || []).forEach(function (m) {
@@ -8861,7 +8861,7 @@
       });
     }
 
-    // 3 visoes no topo (Resumo/CEO, Atencao e pendencias, Movimentos)
+    // 3 visoes no topo (Resumo, Atencao e pendencias, Movimentos)
     document.querySelectorAll(".visao-btn").forEach(function (btn) {
       btn.addEventListener("click", function () {
         selecionarVisao(btn.getAttribute("data-visao"));
@@ -8954,7 +8954,7 @@
         window.print();
       });
     }
-    // PDF do CEO: garante que os blocos recolhidos abram na impressao e voltem
+    // PDF do Fechamento: garante que os blocos recolhidos abram na impressao e voltem
     // ao estado anterior depois (inclusive ao usar Ctrl+P diretamente).
     var estadoAntesPrint = null;
     window.addEventListener("beforeprint", function () {
