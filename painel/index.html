@@ -3151,10 +3151,14 @@
   var MIN_GARANTIAS_CLIENTE = 4;
   var VERSAO_MINIMA_AUTORIZACAO_SAC = "8.1.0";
   var SAC_CONFERIR_INICIAL = 4;
+  // O "+" antes de `fluxo`/`armazem_codigo` impede o SQLite de usar o indice
+  // daquela coluna (que le todos os meses da aba) no lugar do indice de data:
+  // cada linha lida conta na cota do Turso. Nao muda o resultado. Um teste
+  // confere o plano de cada consulta.
   var SQL_SAC_CONFERIR =
-    " FROM movimentos_consolidados WHERE data >= ?1 AND data <= ?2 AND fluxo = 'sac' ORDER BY data DESC, hora DESC LIMIT " + LIMITE_LINHAS;
+    " FROM movimentos_consolidados WHERE data >= ?1 AND data <= ?2 AND +fluxo = 'sac' ORDER BY data DESC, hora DESC LIMIT " + LIMITE_LINHAS;
   var SQL_SAC_RETORNOS_ATE_HOJE =
-    " FROM movimentos_consolidados WHERE data > ?1 AND data <= ?2 AND fluxo = 'sac' AND tipo = 'entrada'";
+    " FROM movimentos_consolidados WHERE data > ?1 AND data <= ?2 AND +fluxo = 'sac' AND tipo = 'entrada'";
   var sacConferirCache = {
     chave: null,
     lidoEm: 0,
@@ -3495,8 +3499,10 @@
       condicoes.push("numero_pedido LIKE ? ESCAPE '\\'");
       args.push("%" + escaparCuringaLike(filtros.pedido) + "%");
     }
-    if (filtros.armazem) { condicoes.push("armazem_codigo = ?"); args.push(filtros.armazem); }
-    if (filtros.fluxo) { condicoes.push("fluxo = ?"); args.push(filtros.fluxo); }
+    // Com periodo, forca o indice de data (ver SQL_SAC_CONFERIR).
+    var mais = filtros.dataInicio ? "+" : "";
+    if (filtros.armazem) { condicoes.push(mais + "armazem_codigo = ?"); args.push(filtros.armazem); }
+    if (filtros.fluxo) { condicoes.push(mais + "fluxo = ?"); args.push(filtros.fluxo); }
     if (filtros.dataInicio) { condicoes.push("data >= ?"); args.push(filtros.dataInicio); }
     if (filtros.dataFim) { condicoes.push("data <= ?"); args.push(filtros.dataFim); }
     if (filtros.tipo) { condicoes.push("tipo = ?"); args.push(filtros.tipo); }
@@ -3664,7 +3670,7 @@
   // falha se divergirem (docs/AUDITORIA.md, ARQ-03). Declarada como constante
   // (`var SQL_... = ...;` numa instrucao so) pro teste conseguir extrair.
   var SQL_PENDENTES_GLOBAL = "SELECT " + COLUNAS_MOVIMENTO + " FROM movimentos_consolidados m " +
-    "WHERE fluxo IN ('peca_montagem', 'saida_armazem', 'sac') " +
+    "WHERE +fluxo IN ('peca_montagem', 'saida_armazem', 'sac') " +
     "AND tipo = 'saida' " +
     "AND estornado_de IS NULL " +
     // IN com os codigos (e nao IS NOT NULL): e o que faz o SQLite usar o
@@ -3675,7 +3681,10 @@
     "AND NOT EXISTS (SELECT 1 FROM movimentos_consolidados x " +
     "  WHERE x.armazem_codigo = m.armazem_codigo AND x.estornado_de = m.id_origem) " +
     "AND NOT EXISTS (SELECT 1 FROM movimentos_consolidados c " +
-    "  WHERE c.recebido_de_armazem_codigo = m.armazem_codigo AND c.recebido_de_id_origem = m.id_origem) " +
+    "  WHERE c.recebido_de_armazem_codigo = m.armazem_codigo AND c.recebido_de_id_origem = m.id_origem " +
+    // Recebimento estornado nao vale: a carga volta a estar em transito.
+    "  AND NOT EXISTS (SELECT 1 FROM movimentos_consolidados ce " +
+    "    WHERE ce.armazem_codigo = c.armazem_codigo AND ce.estornado_de = c.id_origem)) " +
     "ORDER BY data ASC, hora ASC LIMIT 200";
 
   async function buscarPendentesGlobal() {
@@ -3997,7 +4006,7 @@
   // As colunas entram na hora da consulta: COLUNAS_MOVIMENTO so ganha o
   // `container` depois de garantirColunasV6.
   var SQL_ENTRADAS_RECENTES =
-    " FROM movimentos_consolidados WHERE data >= ?1 AND fluxo = 'saida_armazem' AND tipo = 'entrada' ORDER BY data DESC, hora DESC LIMIT " + LIMITE_LINHAS;
+    " FROM movimentos_consolidados WHERE data >= ?1 AND +fluxo = 'saida_armazem' AND tipo = 'entrada' ORDER BY data DESC, hora DESC LIMIT " + LIMITE_LINHAS;
   var entradasRecentes = null;
   var entradasRecentesLidasEm = 0;
   async function atualizarEntradasRecentes() {
@@ -4187,11 +4196,11 @@
       .sort(function (a, b) { return a.data < b.data ? 1 : a.data > b.data ? -1 : a.armazem.localeCompare(b.armazem); });
   }
 
+  // So quem lancou nos ultimos 180 dias: sem data, lia a tabela inteira a cada abertura.
+  var SQL_RESPONSAVEIS =
+    "SELECT DISTINCT usuario_nome FROM movimentos_consolidados WHERE data >= date('now', '-180 days') AND usuario_nome IS NOT NULL ORDER BY usuario_nome";
   async function buscarResponsaveis() {
-    var linhas = await executarSql(
-      "SELECT DISTINCT usuario_nome FROM movimentos_consolidados WHERE usuario_nome IS NOT NULL ORDER BY usuario_nome",
-      []
-    );
+    var linhas = await executarSql(SQL_RESPONSAVEIS, []);
     return linhas.map(function (linha) { return linha[0] && linha[0].value; }).filter(Boolean);
   }
 
@@ -5384,10 +5393,10 @@
       // - Assistencia pago saida -> receita de assistencia tecnica paga.
       var valor = c.base.valor_centavos ? c.sinal * c.base.valor_centavos : 0;
       if (m.fluxo === "sac") {
-        if (c.base.motivo === "cortesia" && c.classe === "saida_externa") r.cortesias += qtd;
-        if (valor && c.base.motivo === "venda" && c.classe === "saida_externa") r.vendasCentavos += valor;
+        if (c.base.motivo === "cortesia" && ehSaidaSacComDestinoFinal(c.classe)) r.cortesias += qtd;
+        if (valor && c.base.motivo === "venda" && ehSaidaSacComDestinoFinal(c.classe)) r.vendasCentavos += valor;
         if (valor && c.base.motivo === "venda" && c.classe === "entrada_externa") r.devolucoesVendaCentavos += valor;
-        if (c.base.motivo === "garantia" && c.classe === "saida_externa") {
+        if (c.base.motivo === "garantia" && ehSaidaSacComDestinoFinal(c.classe)) {
           if (valor) r.garantiaCentavos += valor;
           else r.garantiasSemValor += c.sinal;
         }
@@ -5447,6 +5456,14 @@
     return ref;
   }
 
+  // Venda, garantia ou cortesia do SAC que vai ao cliente pelo caminhao de outro
+  // armazem sai como transferencia, com motivo e valor. O destino recebe sem
+  // valor e nao relanca, entao o dinheiro conta uma vez, aqui no envio (igual a
+  // folha do app, `resumoFinanceiroSac`). As UNIDADES seguem como transferencia.
+  function ehSaidaSacComDestinoFinal(classe) {
+    return classe === "saida_externa" || classe === "transf_enviada";
+  }
+
   function calcularSac(filtrados, acharOriginal) {
     var r = { porMes: {}, garantiaPorItem: {}, vendaPorItem: {}, temDados: false, cortesias: 0, devolucoes: 0 };
     var referencia = precosDeReferencia(filtrados, acharOriginal);
@@ -5455,10 +5472,10 @@
       var c = classificarMovimento(m, acharOriginal);
       if (c.classe === "recusa" || c.classe === "desmontagem") return;
       var base = c.base;
-      var ehVendaSaida = base.motivo === "venda" && c.classe === "saida_externa";
+      var ehVendaSaida = base.motivo === "venda" && ehSaidaSacComDestinoFinal(c.classe);
       var ehDevolucaoVenda = base.motivo === "venda" && c.classe === "entrada_externa";
-      var ehGarantia = base.motivo === "garantia" && c.classe === "saida_externa";
-      if (base.motivo === "cortesia" && c.classe === "saida_externa") {
+      var ehGarantia = base.motivo === "garantia" && ehSaidaSacComDestinoFinal(c.classe);
+      if (base.motivo === "cortesia" && ehSaidaSacComDestinoFinal(c.classe)) {
         var mesC = m.data.slice(0, 7);
         var linhaC = r.porMes[mesC] || (r.porMes[mesC] = { vendas: 0, devolucoes: 0, garantias: 0, semValor: 0, cortesias: 0 });
         var qtdC = c.sinal * totalItens((base.itens && base.itens.length ? base.itens : m.itens) || []);
@@ -5925,7 +5942,9 @@
     // 6) Total do mes (garantia x venda) e Top 10 pecas que mais custam em garantia
     var resumoMes = { mes: mesAlvo, vendasCentavos: 0, garantiasCentavos: 0, cortesiasQtd: 0, descartesQtd: 0 };
     var custoPorPeca = {};
-    saidasCliente.forEach(function (m) {
+    // Totais em dinheiro incluem o que foi ao cliente via outro armazem (mesma
+    // regra do calcularSac); os avisos acima continuam so na saida direta.
+    validos.filter(function (m) { return m.tipo === "saida"; }).forEach(function (m) {
       var valor = Number(m.valor_centavos) || 0;
       var noMes = !mesAlvo || (m.data && m.data.slice(0, 7) === mesAlvo);
       if (noMes) {
@@ -6326,6 +6345,8 @@
     // NOT(...) dar NULL e descarta a linha: as transferencias recebidas sumiam.
     "AND NOT (COALESCE(o.motivo, m.motivo, '') = 'recusado' " +
     "AND COALESCE(o.recebido_de_armazem_codigo, m.recebido_de_armazem_codigo) IS NOT NULL) " +
+    // Desmontagem no SAC e movimento interno, como em classeDe.
+    "AND NOT (m.fluxo = 'sac' AND COALESCE(o.motivo, m.motivo, '') = 'desmontagem') " +
     "GROUP BY 1, 2, 3, 4, 6";
   var CATEGORIAS_EVOLUCAO = ["scooter", "triciclo", "patinete", "peca", "ferramenta", "insumo", "outro"];
 
